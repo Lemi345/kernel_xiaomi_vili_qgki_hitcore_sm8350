@@ -20,8 +20,13 @@ Linux 5.4.302 QGKI custom kernel with built-in **KernelSU-Next** (legacy, syscal
 - Toolchain: AOSP clang-r522817; `bash build.sh` style scripts in repo notes; out/ via `make O=out ARCH=arm64 ...`
 - Package: AnyKernel3 template in `anykernel/`
 
-## Flash
-- Flash the AK3 zip in recovery (OrangeFox/TWRP). **Backup your boot/vendor_boot first.**
+## Flash (step by step)
+1. **Backup first**: in fastboot `fastboot fetch boot boot_backup.img` (and `vendor_boot`, `dtbo` if you have them) — or dump them from recovery. Keep on PC.
+2. Reboot into custom recovery: `adb reboot recovery` (OrangeFox/TWRP).
+3. In recovery: **Install** → choose the AK3 zip (`vili-QGKI-HitCore-*.zip`) → swipe to confirm.
+4. Watch the log: `Installing...` → `boot`/`dtbo`/`vendor_boot (dtb only)` → `Pushing modules...` → `Done!`.
+5. **Reboot system**. First boot may take longer.
+6. If it doesn't boot: restore backup — `fastboot flash boot boot_backup.img` (or flash backup in recovery).
 - Device-specific fastboot image available on request.
 
 ## Credits
