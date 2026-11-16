@@ -1,5 +1,7 @@
 # vili-hitcore — custom kernel for Xiaomi 11T Pro (vili, SM8350)
 
+![banner](assets/banner.png)
+
 Linux 5.4.302 QGKI custom kernel with built-in **KernelSU-Next** (legacy, syscall-table hook) and **SUSFS 2.3.0**, packaged as AnyKernel3 splitboot zip (boot + dtbo + vendor_boot dtb).
 
 ## Features
@@ -23,6 +25,5 @@ License: GPL-2.0 (see LICENSE). See CHANGELOG.md.
 ## About
 QGKI-HitCore custom kernel for Xiaomi 11T Pro (vili). Branches: `main` (stable v41), `greenfox` (battery/perf branch).
 
-![banner](assets/banner.png)
 
 Credits: xiaomi-lisa-devs base, KernelSU-Next, sidex15 SUSFS, osm0sis AnyKernel3.
