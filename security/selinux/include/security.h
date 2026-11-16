@@ -9,6 +9,7 @@
 #ifndef _SELINUX_SECURITY_H_
 #define _SELINUX_SECURITY_H_
 
+#include <linux/mutex.h>
 #include <linux/compiler.h>
 #include <linux/dcache.h>
 #include <linux/magic.h>
@@ -112,6 +113,9 @@ struct selinux_state {
 
 	struct selinux_avc *avc;
 	struct selinux_ss *ss;
+#ifdef CONFIG_KSU_SUSFS
+	struct mutex status_lock;
+#endif
 } __randomize_layout;
 
 void selinux_ss_init(struct selinux_ss **ss);

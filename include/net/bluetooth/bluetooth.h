@@ -193,7 +193,11 @@ static inline const char *state_to_string(int state)
 /* BD Address */
 typedef struct {
 	__u8 b[6];
+#ifdef __GENKSYMS__
+} bdaddr_t;
+#else
 } __packed bdaddr_t;
+#endif
 
 /* BD Address type */
 #define BDADDR_BREDR		0x00

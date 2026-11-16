@@ -124,6 +124,9 @@ int main(int argc, char **argv)
 #ifdef OPENSSL_IS_BORINGSSL
 		ERR(1, "BoringSSL does not support extracting from PKCS#11");
 		exit(1);
+#elif OPENSSL_VERSION_NUMBER >= 0x30000000L
+		ERR(1, "OpenSSL 3.0 does not support extracting from PKCS#11");
+		exit(1);
 #else
 		ENGINE *e;
 		struct {

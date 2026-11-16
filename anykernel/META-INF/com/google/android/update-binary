@@ -489,8 +489,14 @@ do_modules() {
         fi;
       done;
     fi;
+    MODCOUNT=0;
     for module in $(find . -name '*.ko'); do
-      modtarget=$POSTINSTALL$(echo $module | cut -c2-);
+      base=$(basename $module);
+      case $module in
+        *vendor/lib/modules/*) modtarget=/vendor/lib/modules/$base; MODCOUNT=$((MODCOUNT+1)) ;;
+        *system/lib/modules/*) modtarget=/system/lib/modules/$base ;;
+        *) modtarget=$POSTINSTALL/${module#./} ;;
+      esac;
       if is_mounted $modtarget; then
         mount -o rw,remount -t auto $modtarget && echo "$modtarget (rw)" >&2;
       fi;
@@ -500,17 +506,38 @@ do_modules() {
       chmod 644 $modtarget;
       # chcon NOT applied — stock SELinux context preserved by cp; applying
       # vendor_file:s0 may mismatch stock vendor_modules_file:s0 and break
-      # modprobe SELinux policy.
+      # modprobe SELinux policy. restorecon ниже чинит контекст у НОВЫХ файлов.
       if is_mounted $modtarget; then
         mount -o ro,remount -t auto $modtarget && echo "$modtarget (ro)" >&2;
       fi;
     done;
-    # Copy modules.dep — our cnss2.ko needs wlfw/dms deps that stock lacks.
-    # modules.alias, modules.load, modules.softdep are NOT copied.
-    cp -f ./vendor/lib/modules/modules.dep /vendor/lib/modules/modules.dep;
-    chmod 644 /vendor/lib/modules/modules.dep;
-    chown 0:0 /vendor/lib/modules/modules.dep;
-    ui_print " " "modules.dep installed (cnss2 QMI deps patched)" >&2;
+    ui_print " " "TV tuner modules installed to /vendor/lib/modules: $MODCOUNT";
+    # restorecon — контекст SELinux для НОВОСОЗДАННЫХ .ko (у перезаписанных
+    # стоковых он сохраняется сам). Без него modprobe получает AVC-deny.
+    restorecon -RF /vendor/lib/modules 2>/dev/null;
+    # modules.dep: НЕ затираем стоковый (122 записи), а СЛИВАЕМ (union):
+    # наши записи по тем же именам заменяют стоковые, остальные стоковые
+    # остаются => не рвётся dep-граф vendor_modprobe.sh.
+    DEPSRC=./vendor/lib/modules/modules.dep;
+    DEPDST=/vendor/lib/modules/modules.dep;
+    if [ -f "$DEPSRC" ]; then
+      if [ -f "$DEPDST" ]; then
+        cp -f "$DEPDST" /tmp/modules.dep.stock;
+        for module in $(find ./vendor/lib/modules -name '*.ko' 2>/dev/null); do
+          base=$(basename $module);
+          grep -v "^/vendor/lib/modules/$base:" /tmp/modules.dep.stock > /tmp/modules.dep.new 2>/dev/null;
+          mv /tmp/modules.dep.new /tmp/modules.dep.stock;
+        done;
+        cat $DEPSRC >> /tmp/modules.dep.stock;
+        cp -f /tmp/modules.dep.stock $DEPDST;
+        ui_print "modules.dep merged (stock + QGKI-HitCore)" >&2;
+      else
+        cp -f $DEPSRC $DEPDST;
+        ui_print "modules.dep installed (stock + QGKI-HitCore)" >&2;
+      fi;
+      chmod 644 $DEPDST;
+      chown 0:0 $DEPDST;
+    fi;
     # Install WiFi module loader script + init trigger
     mkdir -p /vendor/etc/init;
     cp -f ./vendor/etc/init/wifi-modules.sh /vendor/etc/init/wifi-modules.sh;
@@ -519,7 +546,6 @@ do_modules() {
     cp -f ./vendor/etc/init/wifi-modules.rc /vendor/etc/init/wifi-modules.rc;
     chmod 644 /vendor/etc/init/wifi-modules.rc;
     chown 0:0 /vendor/etc/init/wifi-modules.rc;
-    ui_print " " "wifi-modules.sh + .rc installed to /vendor/etc/init/" >&2;
     if [ ! -d /postinstall/tmp ]; then
       for mount in /system /vendor /product; do
         if is_mounted $mount; then
@@ -553,7 +579,7 @@ if [ -f banner ]; then
 fi;
 
 KERNEL_STRING="$(file_getprop anykernel.sh kernel.string)";
-ui_print "$KERNEL_STRING";
+ui_print "$KERNEL_STRING" " " "Support version: A15, A17 (14, 16 not tested)" "Rom type support: AOSP only" "By @daniSng";
 if [ -f version ]; then
   ui_print " ";
   ui_printfile version;
@@ -561,7 +587,6 @@ if [ -f version ]; then
 fi;
 ui_print " " "AnyKernel3 by osm0sis @ xda-developers" " ";
 grep -oE 'AK_BASE.*' META-INF/com/google/android/updater-script >&2;
-ui_print " ";
 
 setup_env;
 
@@ -579,7 +604,6 @@ fi;
 do_modules;
 
 debugging;
-ui_print " ";
 restore_env;
 
 if [ "$(file_getprop anykernel.sh do.cleanup)" == 1 ]; then

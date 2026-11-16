@@ -1,3 +1,16 @@
-# wifi-modules.rc — carga WiFi + camera después del boot completo.
+# wifi-modules.rc — WLAN/камера встроены в ядро (v38.1).
+#
+# Механизм старта WLAN на этом ROM (как в v37 с модулем wlan.ko):
+#   HAL пишет "ON" в /dev/wlan -> wlan_hdd_state_ctrl_param_write ->
+#   hdd_driver_load() -> hdd_init -> появляется wlan0.
+# В v38 /dev/wlan НЕ создавался: его создавал только module_init модуля
+# wlan.ko, а встроенная ветка hdd_module_init() делала лишь sysfs
+# /sys/kernel/boot_wlan/boot_wlan. Поэтому HAL падал с
+# "WifiNative: Failed to start vendor HAL" и сети/точка доступа не работали.
+# В v38.1 ядро создаёт /dev/wlan на initcall -> штатный путь v37 восстановлен.
+#
+# Здесь только резервный триггер + диагностика (сам скрипт сначала проверяет,
+# поднялся ли wlan0 штатным путём).
+
 on property:sys.boot_completed=1
     exec u:r:vendor_modprobe:s0 -- /vendor/bin/sh /vendor/etc/init/wifi-modules.sh

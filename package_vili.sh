@@ -12,7 +12,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 KERNEL_DIR="$SCRIPT_DIR"
 VERSION="${1:-custom}"
-ZIP_NAME="vili-hitcore-${VERSION}.zip"
+ZIP_NAME="vili-QGKI-HitCore-${VERSION}.zip"
 
 OUT_DIR="${KERNEL_DIR}/out"
 IMAGE_SRC="${OUT_DIR}/arch/arm64/boot/Image"
@@ -86,43 +86,16 @@ echo "=== Copiar módulos (order = modules.order) ==="
 #   "unknown pin WSA_SPK1 OUT", ACDB -19/-100, y audio silencioso.
 #   Todos se excluyen; las deps se agregan a modules.dep para auto-carga
 #   de los .ko stock que permanecen en /vendor/lib/modules/.
+# [NS 2026-10-28] Базовый реестр исключений ТИТАНИК-фильтра отменён:
+# на нашем устройстве /vendor содержит Титаник-модули (чужой CRC) => любые
+# "оставленные стоковыми" модули = мёртвый груз. Грузим ВСЁ, что собрано.
+# В ядре вкомпилено (не генерируют .ko): hwid (MI_HARDWARE_ID=y), msm_drm
+# (DISPLAY_BUILD=y), fts_touch + xiaomi_touch.
 EXCLUDE_MODULES=(
     hwid.ko
     msm_drm.ko
-    # --- techpack/audio (32 modules) ---
-    platform_dlkm.ko
-    machine_dlkm.ko
-    native_dlkm.ko
-    q6_dlkm.ko
-    apr_dlkm.ko
-    adsp_loader_dlkm.ko
-    q6_notifier_dlkm.ko
-    q6_pdr_dlkm.ko
-    bolero_cdc_dlkm.ko
-    pinctrl_lpi_dlkm.ko
-    pinctrl_wcd_dlkm.ko
-    snd_event_dlkm.ko
-    swr_ctrl_dlkm.ko
-    swr_dlkm.ko
-    swr_dmic_dlkm.ko
-    rx_macro_dlkm.ko
-    tx_macro_dlkm.ko
-    va_macro_dlkm.ko
-    wsa_macro_dlkm.ko
-    wsa883x_dlkm.ko
-    wcd_core_dlkm.ko
-    wcd9xxx_dlkm.ko
-    wcd937x_dlkm.ko
-    wcd937x_slave_dlkm.ko
-    wcd938x_dlkm.ko
-    wcd938x_slave_dlkm.ko
-    mbhc_dlkm.ko
-    stub_dlkm.ko
-    hdmi_dlkm.ko
-    swr_haptics_dlkm.ko
-    us_prox_iio.ko
-    mmhardware_sysfs_dlkm.ko
 )
+
 
 MODULES_FOUND=()
 while IFS= read -r rel; do
@@ -261,8 +234,25 @@ VENDOR_LOAD_ORDER=(
 # /vendor/lib/modules/ and loaded on demand by request_module() or by
 # init.target.rc after fs_ready.
 
+# ─── Версия ядра: читаем ОДИН раз, и падаем если файла нет ─────────
+#  (v32-катастрофа: модули имели vermagic ...-v31 при ядре ...-v32 =>
+#   ядро отвергало ВСЕ 90 модулей => мёртвые HAL. Барьер от повтора —
+#   guard vermagic ниже. Он обязан ВСЕГДА выполняться, поэтому если
+#   kernel.release недоступен -> ABORT, а не молчаливый пропуск.)
+KREL_FILE="${OUT_DIR}/include/config/kernel.release"
+if [ ! -f "$KREL_FILE" ]; then
+    echo "❌ ABORT: нет $KREL_FILE — невозможно проверить vermagic модулей"
+    echo "   (защита от v32: модули со старым vermagic = мёртвые HAL)"
+    exit 1
+fi
+KREL="$(cat "$KREL_FILE")"
+if [ -z "$KREL" ]; then
+    echo "❌ ABORT: $KREL_FILE пуст"
+    exit 1
+fi
+echo "  ✓ kernel.release: $KREL"
+
 # modules.dep/softdep/alias vía depmod en árbol temporal
-KREL=$(cat "${OUT_DIR}/include/config/kernel.release" 2>/dev/null || echo 5.4.302-hitcore)
 TMPMODS="${STAGING}/lib/modules/${KREL}"
 mkdir -p "$TMPMODS"
 for name in "${MODULES_FOUND[@]}"; do
@@ -296,45 +286,6 @@ if command -v depmod &>/dev/null; then
         # them before cnss2.
         sed -i 's|^/vendor/lib/modules/cnss2\.ko:|/vendor/lib/modules/cnss2.ko: /vendor/lib/modules/wlan_firmware_service_v01.ko /vendor/lib/modules/device_management_service_v01.ko|' "${MODS_DIR}/modules.dep"
         echo "  ✓ modules.dep (QMI deps patched for cnss2)"
-        # Add dependency entries for stock audio modules that remain on the device.
-        # These .ko are NOT in the zip (excluded to preserve stock ACDB/AFE),
-        # but they must be in modules.dep so the kernel auto-loads them.
-        # Deps extracted from modinfo of the matching build output.
-        cat >> "${MODS_DIR}/modules.dep" <<'STOCK_AUDIO_DEPS'
-/vendor/lib/modules/platform_dlkm.ko: /vendor/lib/modules/q6_dlkm.ko /vendor/lib/modules/apr_dlkm.ko
-/vendor/lib/modules/machine_dlkm.ko: /vendor/lib/modules/snd_event_dlkm.ko /vendor/lib/modules/wsa883x_dlkm.ko /vendor/lib/modules/wcd_core_dlkm.ko /vendor/lib/modules/q6_dlkm.ko /vendor/lib/modules/wcd937x_dlkm.ko /vendor/lib/modules/wcd938x_dlkm.ko /vendor/lib/modules/bolero_cdc_dlkm.ko /vendor/lib/modules/platform_dlkm.ko
-/vendor/lib/modules/native_dlkm.ko: /vendor/lib/modules/q6_dlkm.ko /vendor/lib/modules/platform_dlkm.ko
-/vendor/lib/modules/q6_dlkm.ko: /vendor/lib/modules/us_prox_iio.ko /vendor/lib/modules/apr_dlkm.ko /vendor/lib/modules/snd_event_dlkm.ko
-/vendor/lib/modules/apr_dlkm.ko: /vendor/lib/modules/q6_notifier_dlkm.ko /vendor/lib/modules/snd_event_dlkm.ko /vendor/lib/modules/mmhardware_sysfs_dlkm.ko
-/vendor/lib/modules/adsp_loader_dlkm.ko: /vendor/lib/modules/apr_dlkm.ko
-/vendor/lib/modules/q6_notifier_dlkm.ko: /vendor/lib/modules/q6_pdr_dlkm.ko
-/vendor/lib/modules/q6_pdr_dlkm.ko:
-/vendor/lib/modules/bolero_cdc_dlkm.ko: /vendor/lib/modules/snd_event_dlkm.ko /vendor/lib/modules/q6_dlkm.ko
-/vendor/lib/modules/pinctrl_lpi_dlkm.ko: /vendor/lib/modules/snd_event_dlkm.ko /vendor/lib/modules/q6_dlkm.ko /vendor/lib/modules/q6_notifier_dlkm.ko
-/vendor/lib/modules/pinctrl_wcd_dlkm.ko:
-/vendor/lib/modules/snd_event_dlkm.ko:
-/vendor/lib/modules/swr_ctrl_dlkm.ko: /vendor/lib/modules/q6_dlkm.ko /vendor/lib/modules/swr_dlkm.ko
-/vendor/lib/modules/swr_dlkm.ko:
-/vendor/lib/modules/swr_dmic_dlkm.ko: /vendor/lib/modules/swr_dlkm.ko /vendor/lib/modules/wcd938x_dlkm.ko
-/vendor/lib/modules/rx_macro_dlkm.ko: /vendor/lib/modules/bolero_cdc_dlkm.ko /vendor/lib/modules/swr_ctrl_dlkm.ko /vendor/lib/modules/wcd_core_dlkm.ko
-/vendor/lib/modules/tx_macro_dlkm.ko: /vendor/lib/modules/bolero_cdc_dlkm.ko /vendor/lib/modules/swr_ctrl_dlkm.ko /vendor/lib/modules/wcd_core_dlkm.ko
-/vendor/lib/modules/va_macro_dlkm.ko: /vendor/lib/modules/bolero_cdc_dlkm.ko /vendor/lib/modules/swr_ctrl_dlkm.ko /vendor/lib/modules/q6_dlkm.ko /vendor/lib/modules/wcd_core_dlkm.ko
-/vendor/lib/modules/wsa_macro_dlkm.ko: /vendor/lib/modules/bolero_cdc_dlkm.ko /vendor/lib/modules/swr_ctrl_dlkm.ko /vendor/lib/modules/wcd_core_dlkm.ko
-/vendor/lib/modules/wsa883x_dlkm.ko: /vendor/lib/modules/swr_dlkm.ko /vendor/lib/modules/wcd_core_dlkm.ko
-/vendor/lib/modules/wcd_core_dlkm.ko:
-/vendor/lib/modules/wcd9xxx_dlkm.ko: /vendor/lib/modules/q6_dlkm.ko
-/vendor/lib/modules/wcd937x_dlkm.ko: /vendor/lib/modules/wcd_core_dlkm.ko /vendor/lib/modules/wcd9xxx_dlkm.ko /vendor/lib/modules/mbhc_dlkm.ko /vendor/lib/modules/swr_dlkm.ko
-/vendor/lib/modules/wcd937x_slave_dlkm.ko: /vendor/lib/modules/swr_dlkm.ko
-/vendor/lib/modules/wcd938x_dlkm.ko: /vendor/lib/modules/wcd9xxx_dlkm.ko /vendor/lib/modules/mbhc_dlkm.ko /vendor/lib/modules/wcd_core_dlkm.ko /vendor/lib/modules/swr_dlkm.ko /vendor/lib/modules/mmhardware_sysfs_dlkm.ko
-/vendor/lib/modules/wcd938x_slave_dlkm.ko: /vendor/lib/modules/swr_dlkm.ko
-/vendor/lib/modules/mbhc_dlkm.ko: /vendor/lib/modules/tx_macro_dlkm.ko
-/vendor/lib/modules/stub_dlkm.ko:
-/vendor/lib/modules/hdmi_dlkm.ko:
-/vendor/lib/modules/swr_haptics_dlkm.ko: /vendor/lib/modules/swr_dlkm.ko
-/vendor/lib/modules/us_prox_iio.ko:
-/vendor/lib/modules/mmhardware_sysfs_dlkm.ko:
-STOCK_AUDIO_DEPS
-        echo "  ✓ modules.dep (stock audio deps added)"
     fi
     [ -f "$TMPMODS/modules.softdep" ] && cp "$TMPMODS/modules.softdep" "${MODS_DIR}/modules.softdep" && echo "  ✓ modules.softdep"
     [ -f "$TMPMODS/modules.alias" ] && cp "$TMPMODS/modules.alias" "${MODS_DIR}/modules.alias" && echo "  ✓ modules.alias"
@@ -366,6 +317,87 @@ if [ -f "$WIFI_RC" ]; then
     cp "$WIFI_RC" "${STAGING}/modules/vendor/etc/init/wifi-modules.rc"
     echo "  ✓ wifi-modules.rc"
 fi
+
+# ─── Guard: vermagic модулей == release ядра ──────────────────────
+#  (история: в zip v32 модули имели vermagic ...-v31 при ядре ...-v32 =>
+#   ядро отвергало ВСЕ 90 модулей => мёртвые HAL. Проверяем до zip.)
+#  KREL уже прочитан выше (с ABORT при отсутствии файла) => guard
+#  выполняется ВСЕГДА, а не "если файл нашёлся".
+BADV=0
+for ko in "${MODS_DIR}"/*.ko; do
+    [ -f "$ko" ] || continue
+    vm="$(strings "$ko" 2>/dev/null | grep -m1 -oE '[0-9]+\.[0-9]+\.[0-9]+[^ ]* SMP' || true)"
+    if [ -n "$vm" ] && [ "$vm" != "$KREL SMP" ]; then
+        echo "  ❌ VERMAGIC MISMATCH: $(basename "$ko") = '$vm' (kernel = '$KREL')"
+        BADV=1
+    fi
+done
+if [ "$BADV" -eq 1 ]; then
+    echo "  ❌ ABORT: vermagic de módulos != kernel.release — rebuild modules (make modules)"
+    exit 1
+fi
+echo "  ✓ vermagic OK ($KREL)"
+
+# ─── Guard: DAI-link del altavoz cs35l41.1-0041 ───────────────────
+#  (historia: en v34 faltaba TARGET_PRODUCT=vili en make => msm_dailink.h
+#   compilaba la rama #else (msm-stub-codec) => el amplificador del
+#   altavoz no estaba en la tarjeta de sonido => silencio total.
+#   Sin TARGET_PRODUCT=vili el .ko NO contiene la cadena "cs35l41.1-0041".)
+MACHINE_KO="${MODS_DIR}/machine_dlkm.ko"
+# ВАЖНО: grep -c, а НЕ grep -q!
+#  Под `set -o pipefail` пайп `strings BIG | grep -q PAT` даёт 141 (SIGPIPE:
+#  grep выходит раньше, strings ловит EPIPE) => пайп считается "не нашёл" =>
+#  ЛОЖНЫЙ ABORT. Воспроизведено на реальном Image 46 МБ: 25/25 прогонов.
+#  grep -c читает ввод до конца => SIGPIPE невозможен.
+if [ -f "$MACHINE_KO" ]; then
+    HITS=$(strings "$MACHINE_KO" 2>/dev/null | grep -c "cs35l41.1-0041" || true)
+    if [ "${HITS:-0}" -eq 0 ]; then
+        echo "  ❌ machine_dlkm.ko NO contiene 'cs35l41.1-0041'"
+        echo "     => falta TARGET_PRODUCT=vili en el make (rama VILI de msm_dailink.h)"
+        echo "     => el amplificador del altavoz no estaría en la tarjeta de sonido"
+        exit 1
+    fi
+    echo "  ✓ DAI altavoz cs35l41.1-0041 presente en machine_dlkm.ko"
+else
+    # v36+: machine_dlkm está BUILT-IN (schem B, capa 1) => el .ko no existe.
+    # En ese caso el amplificador debe estar DENTRO del Image.
+    IMG_SRC="${OUT_DIR}/arch/arm64/boot/Image"
+    if [ ! -f "$IMG_SRC" ]; then
+        echo "  ❌ ABORT: нет ни machine_dlkm.ko, ни Image — guard DAI не может проверить DAI-линк"
+        echo "     (Image входит в prerequisites, значит дерево сборки повреждено)"
+        exit 1
+    fi
+    HITS=$(strings "$IMG_SRC" 2>/dev/null | grep -c "cs35l41.1-0041" || true)
+    if [ "${HITS:-0}" -eq 0 ]; then
+        echo "  ❌ machine_dlkm.ko ausente (built-in) Y 'cs35l41.1-0041' NO está en Image"
+        echo "     => falta TARGET_PRODUCT=vili en el make (rama VILI de msm_dailink.h)"
+        echo "     => el amplificador del altavoz no estaría en la tarjeta de sonido"
+        exit 1
+    fi
+    echo "  ✓ DAI altavoz cs35l41.1-0041 presente en Image (machine_dlkm built-in)"
+fi
+
+# ─── Guard: defines de compilación ─────────────────────────────────
+#  El string "cs35l41.1-0041" aparece también como default sin define
+#  (cs35l41.c:1386), por eso el .ko del codec no sirve como prueba.
+#  La prueba real es que el objeto se compiló con CONFIG_TARGET_PRODUCT_VILI
+#  (rama VILI de msm_dailink.h + SPK_DAI_NAME correcto en cs35l41.c).
+for cmd_file in \
+    "${OUT_DIR}/techpack/audio/asoc/.lahaina.o.cmd" \
+    "${OUT_DIR}/techpack/audio/asoc/codecs/cs35l41/.cs35l41.o.cmd"
+do
+    if [ -f "$cmd_file" ]; then
+        if ! grep -q "CONFIG_TARGET_PRODUCT_VILI" "$cmd_file"; then
+            echo "  ❌ $(basename "$cmd_file") compilado SIN CONFIG_TARGET_PRODUCT_VILI"
+            echo "     => falta TARGET_PRODUCT=vili en el make (build_vili.sh / resume_build.sh)"
+            exit 1
+        fi
+        echo "  ✓ define VILI presente en $(basename "$cmd_file")"
+    else
+        # Не молча пропускаем: без .cmd нельзя подтвердить TARGET_PRODUCT_VILI.
+        echo "  ⚠ $(basename "$cmd_file") отсутствует — проверка define VILI пропущена"
+    fi
+done
 
 # ─── Crear zip ──────────────────────────────────────────────────
 echo ""

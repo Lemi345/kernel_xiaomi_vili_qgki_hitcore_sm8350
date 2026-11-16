@@ -26,10 +26,12 @@ export ARCH=arm64
 export SUBARCH=arm64
 export CROSS_COMPILE=aarch64-linux-gnu-
 export CLANG_TRIPLE=aarch64-linux-gnu-
+# [NS 2026-10-28] ccache: 5-7x на ребилдах с тем же конфигом
+export KBUILD_BUILD_TIMESTAMP=""
 export REAL_CC=clang
-export CC=clang
+export CC="ccache clang"
 export LD=ld.lld
-export HOSTCC=clang
+export HOSTCC="ccache clang"
 export HOSTLD=ld.lld
 export HOSTAR=llvm-ar
 export AR=llvm-ar
@@ -38,6 +40,7 @@ export OBJCOPY=llvm-objcopy
 export OBJDUMP=llvm-objdump
 export STRIP=llvm-strip
 export TARGET_BUILD_VARIANT=user
+export TARGET_PRODUCT=vili
 
 OUT_DIR="${SCRIPT_DIR}/out"
 DEFCONFIG="lahaina-qgki_defconfig"
@@ -82,7 +85,9 @@ detect_nproc() {
     echo "$jobs"
 }
 
-NPROC=$(detect_nproc)
+# [NS 2026-10-25] env-override для слабых хостов (8GB RAM, 6 ядер):
+# ThinLTO ~1.5GB/job => их формула на 6 ядрах дала бы 6 jobs = OOM.
+NPROC="${BUILD_JOBS:-$(detect_nproc)}"
 
 # ─── Verificar toolchain ────────────────────────────────────────
 if ! command -v clang &>/dev/null; then
@@ -162,13 +167,14 @@ do_build() {
     # Compilar
     make O="${OUT_DIR}" \
         ARCH=arm64 \
-        CC=clang \
+        CC="ccache clang" \
         CROSS_COMPILE=aarch64-linux-gnu- \
         LLVM=1 \
         LLVM_IAS=1 \
-        HOSTCC=clang \
+        HOSTCC="ccache clang" \
         HOSTLD=ld.lld \
         HOSTAR=llvm-ar \
+        TARGET_PRODUCT=vili \
         -j"${NPROC}" \
         Image modules dtbs
 

@@ -245,6 +245,7 @@ static struct cdev wlan_hdd_state_cdev;
 static struct class *class;
 static dev_t device;
 static bool hdd_loaded = false;
+static DEFINE_MUTEX(hdd_driver_load_mutex);
 #ifndef MODULE
 static struct gwlan_loader *wlan_loader;
 static ssize_t wlan_boot_cb(struct kobject *kobj,
@@ -17755,6 +17756,12 @@ int hdd_driver_load(void)
 	QDF_STATUS status;
 	int errno;
 
+	mutex_lock(&hdd_driver_load_mutex);
+	if (hdd_loaded) {
+		mutex_unlock(&hdd_driver_load_mutex);
+		return 0;
+	}
+
 	pr_err("%s: Loading driver v%s\n", WLAN_MODULE_NAME,
 	       g_wlan_driver_version);
 
@@ -17821,6 +17828,7 @@ int hdd_driver_load(void)
 	hdd_loaded = true;
 	hdd_debug("%s: driver loaded", WLAN_MODULE_NAME);
 
+	mutex_unlock(&hdd_driver_load_mutex);
 	return 0;
 
 pld_deinit:
@@ -17851,6 +17859,7 @@ sync_deinit:
 	hdd_qdf_deinit();
 
 exit:
+	mutex_unlock(&hdd_driver_load_mutex);
 	return errno;
 }
 
@@ -17962,7 +17971,7 @@ static ssize_t wlan_boot_cb(struct kobject *kobj,
 			    size_t count)
 {
 
-	if (wlan_loader->loaded_state) {
+	if (hdd_loaded || wlan_loader->loaded_state) {
 		hdd_err("wlan driver already initialized");
 		return -EALREADY;
 	}
@@ -18102,6 +18111,10 @@ static int __init hdd_module_init(void)
 	ret = wlan_init_sysfs();
 	if (ret)
 		hdd_err("Failed to create sysfs entry");
+
+	ret = wlan_hdd_state_ctrl_param_create();
+	if (ret)
+		hdd_err("wlan_hdd_state_create:%x\n", ret);
 
 	return ret;
 }

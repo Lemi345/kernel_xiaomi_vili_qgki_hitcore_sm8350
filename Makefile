@@ -955,6 +955,10 @@ CC_FLAGS_LTO_CLANG += -fvisibility=default
 # Limit inlining across translation units to reduce binary size
 LD_FLAGS_LTO_CLANG := -mllvm -import-instr-limit=5
 
+# [NS 2026-10-26] Хост 8GB RAM: ld.lld по умолчанию берёт ВСЕ потоки (6) под
+# ThinLTO -> ~1.5GB/job -> OOM на линковке. Ограничиваем 2 (пик ~3GB).
+LD_FLAGS_LTO_CLANG += --thinlto-jobs=2
+
 KBUILD_LDFLAGS += $(LD_FLAGS_LTO_CLANG)
 KBUILD_LDFLAGS_MODULE += $(LD_FLAGS_LTO_CLANG)
 
