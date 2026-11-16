@@ -31,7 +31,8 @@ Linux 5.4.302 QGKI custom kernel with built-in **KernelSU-Next** (legacy, syscal
 6. **Reboot system**.
 7. If the phone doesn't boot: go back to recovery and restore your backup.
 ## Credits
-xiaomi-lisa-devs kernel base, KernelSU-Next, sidex15 susfs, osm0sis AnyKernel3.
+Base: [Hitomatito/vili-hitcore](https://github.com/Hitomatito/vili-hitcore) (fork of [xiaomi-lisa-devs/android_kernel_qcom_sm8350](https://github.com/xiaomi-lisa-devs/android_kernel_qcom_sm8350), Linux 5.4.302).
+KernelSU-Next (`legacy-susfs-v2`), sidex15 susfs, osm0sis AnyKernel3.
 License: GPL-2.0 (see LICENSE). See CHANGELOG.md.
 
 ## About
