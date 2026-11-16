@@ -4,21 +4,42 @@
 * Base: Hitomatito/vili-hitcore 5.4.302 QGKI (fork of xiaomi-lisa-devs sm8350)
 * KernelSU-Next driver switched to `legacy-susfs-v2` (d999a2a, reports v3.4.0-legacy-susfs-v2 / 33225)
 * UAPI bumped 4 -> 6 (LOOKUP_SYMBOLS ioctl + PREINIT flag ported) — fixes "Kernel update required" card
-* SUSFS 2.3.0 fully ported to vendor 5.4 (fs hooks adapted: fsnotify API, selinux status_lock, namei state)
+* SUSFS 2.3.0 fully ported to vendor 5.4 (fsnotify API, selinux status_lock, namei state adapted)
 * Hook mode: syscall-table (kprobes/manual off — bootloop on this tree)
 * Config: IP_NF_MATCH_RPFILTER, OVERLAY_FS_METACOPY, TMPFS_XATTR/POSIX_ACL, KSU_SUSFS x9
-* WLAN/camera/rmnet/slimbus etc. built-in (=y); 34 TV tuners stay =m
-* AnyKernel3 template replaced with splitboot variant (boot+dtbo+vendor_boot dtb, clean recovery log)
-* verify script: dynamic version check; KSU_DEBUG=n in v41; separate v41-noroot build (KSU/SUSFS =n)
-* A17 support: splitboot zip tested positive on Android 17 (WiFi/camera/root OK)
+* WLAN/camera/rmnet/slimbus etc built-in (=y); 34 TV tuners stay =m; vendor .ko still load (MODVERSIONS suffix)
+* AnyKernel3 template replaced with splitboot variant (boot+dtbo+vendor_boot dtb-only, clean recovery log)
+* verify script: dynamic version check; KSU_DEBUG=n; separate v41-noroot build (KSU/SUSFS =n)
+* A17: splitboot zip tested positive on Android 17 (WiFi/camera/root OK)
 
 ## v40susfs - 10/11/2026
-* First SUSFS build (2.3.0 core in, hooks partial); UAPI was 4 (manager card bug, fixed in v41)
+* First SUSFS build (2.3.0 core in, hooks partially ported); UAPI was 4 → manager warning card (fixed in v41)
 
 ## v39ksu-splitboot - 10/11/2026
-* KernelSU-Next legacy b933b1f7 (33318) + syscall-table hook, UAPI 6, verified on device (A15)
+* KernelSU-Next legacy b933b1f7 (33318) + syscall-table hook + UAPI 6, verified on device (A15: boot/WiFi/root OK)
 * splitboot AK3 zip (vendor_boot dtb-only patch) with clean recovery log
 
-## v38 - 08/11/2026
-* WLAN + camera + rmnet + misc moved into kernel (17 opts =y); vendor .ko still load (MODVERSIONS suffix)
-* fbcon/console telemetry removed; first KSU build
+## v38 / v38.1 - 08/11/2026
+* WLAN + camera + rmnet + slimbus + 17 modules moved built-in (=y); fixed duplicate symbols, wlan devwlan
+* fbcon/console telemetry removed (owner rule); recovery install log fixed
+
+## v37 - 04/11/2026
+* Guards (audio/camera techpack fixes) repaired; modules back to =m baseline
+
+## v36 - 03/11/2026
+* Renamed to QGKI-HitCore; scheme B layer 1: audio built-in (=y)
+
+## v35 - 02/11/2026
+* Working base + checkpoint; clean kernel, 91 modules, KSU=n
+
+## v34 - 01/11/2026
+* Fixed audio techpack Kbuild (-Werror) compile
+
+## v33 - 31/10/2026
+* Author's config attempt, KSU=n, fbcon removed after early-boot pixel garbage; stopped (v35 base taken instead)
+
+## v32 - 30/10/2026
+* KSU off + FORCE_LOAD off + all 148 modules in zip (KSU hooks broke link without ifdef guards)
+
+## v31 - 27/10/2026
+* First build of the fork (build_vili.sh pipeline, package_vili.sh AK3)
