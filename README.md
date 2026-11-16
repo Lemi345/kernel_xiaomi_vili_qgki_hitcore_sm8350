@@ -22,15 +22,12 @@ Linux 5.4.302 QGKI custom kernel with built-in **KernelSU-Next** (legacy, syscal
 - Toolchain: AOSP clang-r522817; `bash build.sh` style scripts in repo notes; out/ via `make O=out ARCH=arm64 ...`
 - Package: AnyKernel3 template in `anykernel/`
 
-## Flash (step by step)
-1. **Backup first**: in fastboot `fastboot fetch boot boot_backup.img` (and `vendor_boot`, `dtbo` if you have them) — or dump them from recovery. Keep on PC.
-2. Reboot into custom recovery: `adb reboot recovery` (OrangeFox/TWRP).
-3. In recovery: **Install** → choose the AK3 zip (`vili-QGKI-HitCore-*.zip`) → swipe to confirm.
-4. Watch the log: `Installing...` → `boot`/`dtbo`/`vendor_boot (dtb only)` → `Pushing modules...` → `Done!`.
-5. **Reboot system**. First boot may take longer.
-6. If it doesn't boot: restore backup — `fastboot flash boot boot_backup.img` (or flash backup in recovery).
-- Device-specific fastboot image available on request.
-
+## Flash (simple steps)
+1. Reboot to custom recovery (OrangeFox/TWRP): `adb reboot recovery`.
+2. In recovery, make a backup of **boot, dtbo, vendor_boot** (Backup menu) — keep it on PC.
+3. Install the kernel zip: **Install** → pick `vili-QGKI-HitCore-*.zip` → swipe to confirm.
+4. Watch the log until `Done!`, then **Reboot system**.
+5. If the phone doesn't boot: go back to recovery and restore your backup (or flash it back).
 ## Credits
 xiaomi-lisa-devs kernel base, KernelSU-Next, sidex15 susfs, osm0sis AnyKernel3.
 License: GPL-2.0 (see LICENSE). See CHANGELOG.md.
