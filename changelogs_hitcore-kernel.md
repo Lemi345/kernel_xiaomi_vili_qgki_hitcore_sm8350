@@ -24,6 +24,29 @@
 * fbcon/console telemetry removed (owner rule); recovery install log fixed
 
 ## v37 - 04/11/2026
+* Guards (audio/camera techpack) repaired after verify-script false alarms; plan: thermal/battery/slimbus/rmnet built-in next
+
+## v36 - 03/11/2026
+* Final name QGKI-HitCore adopted; audio techpack fully built-in (=y), .ko count 91 -> 67
+
+## v35 - 02/11/2026
+* Working release + checkpoint; variant v35-KSU (CONFIG_KSU=y, manual hook) for root testing
+
+## v34 - 01/11/2026
+* Fixed techpack/audio Kbuild -Werror; clean ROM-scheme base, 91 modules, speakers fixed
+
+## v33 - 31/10-01/11/2026
+* Author config attempt; hang root-caused: fastboot img had Titanic kernel + 32 audio modules missing from zip; test step 1 passed with correct package
+
+## v32 - 30/10/2026
+* KSU=n, FORCE_LOAD=n, all 148 modules in zip (KSU hooks broke linking); fbcon telemetry broke boot (rainbow garbage) — removed later
+
+## v31 - 27/10/2026
+* First fork build (build_vili.sh + package_vili.sh AK3); fastboot img; found ROM vendor-module CRC dependency (5.4.286 vs 5.4.302)
+* WLAN + camera + rmnet + slimbus + 17 modules moved built-in (=y); fixed duplicate symbols, wlan devwlan
+* fbcon/console telemetry removed (owner rule); recovery install log fixed
+
+## v37 - 04/11/2026
 * Guards (audio/camera techpack fixes) repaired; modules back to =m baseline
 
 ## v36 - 03/11/2026
