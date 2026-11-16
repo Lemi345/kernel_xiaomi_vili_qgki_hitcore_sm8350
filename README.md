@@ -23,11 +23,13 @@ Linux 5.4.302 QGKI custom kernel with built-in **KernelSU-Next** (legacy, syscal
 - Package: AnyKernel3 template in `anykernel/`
 
 ## Flash (simple steps)
-1. Reboot to custom recovery (OrangeFox/TWRP): `adb reboot recovery`.
-2. In recovery, make a backup of **boot, dtbo, vendor_boot** (Backup menu) — keep it on PC.
+1. Reboot to custom recovery (OrangeFox/TWRP).
+2. In recovery, make a backup of **boot, dtbo, vendor_boot** (Backup menu).
 3. Install the kernel zip: **Install** → pick `vili-QGKI-HitCore-*.zip` → swipe to confirm.
-4. Watch the log until `Done!`, then **Reboot system**.
-5. If the phone doesn't boot: go back to recovery and restore your backup (or flash it back).
+4. Watch the log until `Done!`.
+5. **Wipe** → **Cache** and **Dalvik/ART Cache**.
+6. **Reboot system**.
+7. If the phone doesn't boot: go back to recovery and restore your backup.
 ## Credits
 xiaomi-lisa-devs kernel base, KernelSU-Next, sidex15 susfs, osm0sis AnyKernel3.
 License: GPL-2.0 (see LICENSE). See CHANGELOG.md.
