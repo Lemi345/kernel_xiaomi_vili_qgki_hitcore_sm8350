@@ -1,4 +1,4 @@
-# vili-hitcore — custom kernel for Xiaomi 11T Pro (vili, SM8350)
+# QGKI-HitCore — custom kernel for Xiaomi 11T Pro (vili, SM8350)
 
 ![banner](assets/banner.png)
 
