@@ -19,3 +19,10 @@ Linux 5.4.302 QGKI custom kernel with built-in **KernelSU-Next** (legacy, syscal
 ## Credits
 xiaomi-lisa-devs kernel base, KernelSU-Next, sidex15 susfs, osm0sis AnyKernel3.
 License: GPL-2.0 (see LICENSE). See CHANGELOG.md.
+
+## About
+QGKI-HitCore custom kernel for Xiaomi 11T Pro (vili). Branches: `main` (stable v41), `greenfox` (battery/perf branch).
+
+![banner](assets/banner.png)
+
+Credits: xiaomi-lisa-devs base, KernelSU-Next, sidex15 SUSFS, osm0sis AnyKernel3.
