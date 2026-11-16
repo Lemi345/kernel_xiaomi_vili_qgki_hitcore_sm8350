@@ -10,6 +10,12 @@ Linux 5.4.302 QGKI custom kernel with built-in **KernelSU-Next** (legacy, syscal
 - A15/A17 support (A14/16 untested); splitboot install log in recovery
 - Variants: `-ksu-susfs` (root), `-noroot` (KSU/SUSFS disabled via config)
 
+
+## Compatibility
+- KernelSU-Next driver: `legacy-susfs-v2` (d999a2a), reports **v3.4.0-legacy-susfs-v2 (33225)**, UAPI **6**;
+- Manager: KernelSU-Next with UAPI 6 (e.g. v3.4.2-131 / 33486+) — no "Kernel update required" card;
+- SUSFS: kernel side **v2.3.0**; userspace module susfs4ksu (sidex15) R28+.
+
 ## Build
 - Toolchain: AOSP clang-r522817; `bash build.sh` style scripts in repo notes; out/ via `make O=out ARCH=arm64 ...`
 - Package: AnyKernel3 template in `anykernel/`
