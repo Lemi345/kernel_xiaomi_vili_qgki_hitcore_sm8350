@@ -2,7 +2,7 @@
 
 ![banner](assets/banner.png)
 
-Linux 5.4.302 QGKI custom kernel with built-in **KernelSU-Next** (legacy, syscall-table hook) and **SUSFS 2.3.0**, packaged as AnyKernel3 splitboot zip (boot + dtbo + vendor_boot dtb).
+Linux 5.4.302 QGKI custom kernel with built-in **KernelSU-Next** (legacy, syscall-table hook) and **SUSFS**, packaged as AnyKernel3 splitboot zip (boot + dtbo + vendor_boot dtb).
 
 ## Features
 - KernelSU-Next legacy (syscall-table hook), UAPI 6, susfs 2.3.0 (sus_path/sus_mount/sus_kstat/sus_map/open_redirect/spoof_uname...)
