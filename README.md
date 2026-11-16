@@ -40,3 +40,5 @@ QGKI-HitCore custom kernel for Xiaomi 11T Pro (vili). Branches: `main` (stable v
 
 
 Credits: xiaomi-lisa-devs base, KernelSU-Next, sidex15 SUSFS, osm0sis AnyKernel3.
+
+Changelog: [changelogs_hitcore-kernel.md](changelogs_hitcore-kernel.md)
