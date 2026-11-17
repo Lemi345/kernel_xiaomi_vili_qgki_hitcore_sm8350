@@ -66,3 +66,7 @@
 
 ## v31 - 27/10/2026
 * First build of the fork (build_vili.sh pipeline, package_vili.sh AK3)
+
+## v42-ksu-susfs - 17/11/2026
+* UAPI 6 -> 5 (совместимость со стабильным менеджером v3.4.2 / 33355, без плашки)
+* + KSU_SUSFS_PRIORITY_UID_FILTER=y
