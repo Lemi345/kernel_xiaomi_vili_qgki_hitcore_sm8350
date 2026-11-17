@@ -1,5 +1,10 @@
 # Changelogs — QGKI-HitCore kernel (vili)
 
+## v42-ksu-susfs - 17/11/2026
+* UAPI 6 -> 5 (совместимость со стабильным менеджером v3.4.2 / 33355, без плашки)
+* + KSU_SUSFS_PRIORITY_UID_FILTER=y
+
+
 ## v41-ksu-susfs / v41-noroot - 13/11/2026
 * Base: Hitomatito/vili-hitcore 5.4.302 QGKI (fork of xiaomi-lisa-devs sm8350)
 * KernelSU-Next driver switched to `legacy-susfs-v2` (d999a2a, reports v3.4.0-legacy-susfs-v2 / 33225)
@@ -66,7 +71,3 @@
 
 ## v31 - 27/10/2026
 * First build of the fork (build_vili.sh pipeline, package_vili.sh AK3)
-
-## v42-ksu-susfs - 17/11/2026
-* UAPI 6 -> 5 (совместимость со стабильным менеджером v3.4.2 / 33355, без плашки)
-* + KSU_SUSFS_PRIORITY_UID_FILTER=y
