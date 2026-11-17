@@ -1,5 +1,10 @@
 # Changelogs — QGKI-HitCore kernel (vili)
 
+## v43-ksu-susfs - 17/11/2026
+* Pure DRM display: CONFIG_FB=n, FB_NOTIFY=n (like upstream custom kernels); VT already off; BACKLIGHT_QCOM_SPMI_WLED=y kept (panel backlight)
+* Fixes frozen recovery frame on reboot (fbdev no longer holds the panel)
+
+
 ## v42-ksu-susfs - 17/11/2026
 * UAPI 6 -> 5 (совместимость со стабильным менеджером v3.4.2 / 33355, без плашки)
 * + KSU_SUSFS_PRIORITY_UID_FILTER=y
