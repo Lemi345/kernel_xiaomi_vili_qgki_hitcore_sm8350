@@ -1,5 +1,9 @@
 # Changelogs — QGKI-HitCore kernel (vili)
 
+## v44-ksu-susfs - 18/11/2026
+* Fix frozen last frame in recovery on reboot: drm_atomic_helper_shutdown(ddev) added to msm_pdev_shutdown (panel now blanks on reboot/poweroff); pure DRM (FB=n) kept from v43
+* KSU-Next UAPI 5 + SUSFS 2.3.0 + PRIORITY_UID_FILTER
+
 ## v43-ksu-susfs - 17/11/2026
 * Pure DRM display: CONFIG_FB=n, FB_NOTIFY=n (like upstream custom kernels); VT already off; BACKLIGHT_QCOM_SPMI_WLED=y kept (panel backlight)
 * Fixes frozen recovery frame on reboot (fbdev no longer holds the panel)
