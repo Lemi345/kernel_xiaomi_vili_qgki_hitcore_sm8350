@@ -2237,6 +2237,10 @@ static void msm_pdev_shutdown(struct platform_device *pdev)
 
 	msm_lastclose(ddev);
 
+	/* QGKI-HitCore: blank the display on reboot/poweroff so the last
+	 * frame doesn't linger on the panel (frozen recovery screen fix) */
+	drm_atomic_helper_shutdown(ddev);
+
 	/* set this after lastclose to allow kickoff from lastclose */
 	priv->shutdown_in_progress = true;
 }
