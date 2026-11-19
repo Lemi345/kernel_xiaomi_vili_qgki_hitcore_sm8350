@@ -6,6 +6,8 @@
 
 #include <linux/list.h>
 #include <linux/of.h>
+#include <linux/reboot.h>
+#include <linux/notifier.h>
 #include <linux/of_gpio.h>
 #include <linux/err.h>
 
@@ -6117,6 +6119,33 @@ static void dsi_display_firmware_display(const struct firmware *fw,
 	DSI_DEBUG("success\n");
 }
 
+/* QGKI-HitCore: blank the panel on reboot/poweroff so the last frame
+ * doesn't linger on the screen (frozen recovery frame fix). The platform
+ * driver .shutdown is not reliably called on the restart path, so hook the
+ * reboot notifier chain directly and send the panel-off sequence. */
+static struct dsi_display *g_qgki_blank_display;
+
+static int dsi_display_blank_on_reboot(struct notifier_block *nb,
+				       unsigned long event, void *cmd)
+{
+	struct dsi_display *display = g_qgki_blank_display;
+
+	if (!display || !display->panel)
+		return NOTIFY_DONE;
+
+	if (event == SYS_RESTART || event == SYS_POWER_OFF ||
+	    event == SYS_HALT) {
+		DSI_INFO("[%s] blanking panel on reboot/poweroff\n",
+			 display->name);
+		dsi_display_disable(display);
+	}
+	return NOTIFY_DONE;
+}
+
+static struct notifier_block dsi_display_reboot_nb = {
+	.notifier_call = dsi_display_blank_on_reboot,
+};
+
 int dsi_display_dev_probe(struct platform_device *pdev)
 {
 	struct dsi_display *display = NULL;
@@ -6219,6 +6248,10 @@ int dsi_display_dev_probe(struct platform_device *pdev)
 			goto end;
 	}
 
+	if (!g_qgki_blank_display) {
+		g_qgki_blank_display = display;
+		register_reboot_notifier(&dsi_display_reboot_nb);
+	}
 	return 0;
 end:
 	if (display)
@@ -6242,6 +6275,10 @@ int dsi_display_dev_remove(struct platform_device *pdev)
 	if (!display || !display->panel_node) {
 		DSI_ERR("invalid display\n");
 		return -EINVAL;
+	}
+	if (g_qgki_blank_display == display) {
+		unregister_reboot_notifier(&dsi_display_reboot_nb);
+		g_qgki_blank_display = NULL;
 	}
 
 	/* decrement ref count */
