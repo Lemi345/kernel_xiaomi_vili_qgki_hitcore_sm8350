@@ -6190,11 +6190,27 @@ static void dsi_display_hard_blank(struct dsi_display *display)
 
 /* late hook, called from kernel_restart_prepare() after device_shutdown(),
  * so the panel is guaranteed to be off even if the DRM shutdown path
- * touched it or userspace re-enabled the display meanwhile */
+ * touched it. Only the power-off part here: no DSI command traffic on a
+ * link that may already be dead — this path must not be able to hang. */
 void qgki_display_force_blank(void)
 {
-	if (g_qgki_blank_display)
-		dsi_display_hard_blank(g_qgki_blank_display);
+	struct dsi_display *display = g_qgki_blank_display;
+	int rc;
+
+	if (!display || !display->panel)
+		return;
+
+	pr_info("[%s] QGKI-HitCore: final panel power off\n", display->name);
+
+	mutex_lock(&display->display_lock);
+	rc = dsi_panel_post_unprepare(display->panel);
+	pr_info("[%s] final power off: post-unprepare rc=%d\n",
+		display->name, rc);
+	rc = dsi_display_phy_power_off(display);
+	pr_info("[%s] final power off: phy rc=%d\n", display->name, rc);
+	rc = dsi_display_ctrl_power_off(display);
+	pr_info("[%s] final power off: ctrl rc=%d\n", display->name, rc);
+	mutex_unlock(&display->display_lock);
 }
 EXPORT_SYMBOL_GPL(qgki_display_force_blank);
 

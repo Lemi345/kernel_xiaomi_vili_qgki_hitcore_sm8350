@@ -336,18 +336,17 @@ SYSCALL_DEFINE4(reboot, int, magic1, int, magic2, unsigned int, cmd,
 	int ret = 0;
 
 #ifdef CONFIG_KSU
+	/* QGKI-HitCore v47 fix: the old code called ksu_handle_sys_reboot()
+	 * a second time under CONFIG_KSU_SUSFS and did "return ret;" when the
+	 * hook returned 0 — i.e. for EVERY normal reboot (magic1 0xfee1dead
+	 * != KSU_INSTALL_MAGIC1 0xDEADBEEF the hook returns 0). That silently
+	 * swallowed the reboot syscall: the screen kept the last frame and
+	 * nothing happened (frozen recovery menu). The SUSFS commands are
+	 * already handled inside ksu_handle_sys_reboot() itself, so a single
+	 * call with the upstream logic is enough. */
 	ret = ksu_handle_sys_reboot(magic1, magic2, cmd, &arg);
 	if (ret)
 		return ret;
-#endif
-
-#ifdef CONFIG_KSU_SUSFS
-	ret = ksu_handle_sys_reboot(magic1, magic2, cmd, &arg);
-	if (ret) {
-		goto orig_flow;
-	}
-	return ret;
-orig_flow:
 #endif
 
 	/* We only trust the superuser with rebooting the system. */
