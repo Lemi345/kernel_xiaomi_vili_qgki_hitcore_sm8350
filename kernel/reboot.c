@@ -71,12 +71,23 @@ void emergency_restart(void)
 }
 EXPORT_SYMBOL_GPL(emergency_restart);
 
+/* QGKI-HitCore v47: late display blank hook. Set by the display driver
+ * (dsi_display.c) at probe time. Called after device_shutdown(), i.e. when
+ * the DRM stack is already down and userspace is frozen, so nothing can
+ * re-enable the panel and keep the last frame on the OLED. */
+void (*qgki_display_force_blank_hook)(void);
+EXPORT_SYMBOL_GPL(qgki_display_force_blank_hook);
+
 void kernel_restart_prepare(char *cmd)
 {
 	blocking_notifier_call_chain(&reboot_notifier_list, SYS_RESTART, cmd);
 	system_state = SYSTEM_RESTART;
 	usermodehelper_disable();
 	device_shutdown();
+
+	/* last chance to drop the panel power before the restart */
+	if (qgki_display_force_blank_hook)
+		qgki_display_force_blank_hook();
 }
 
 /**

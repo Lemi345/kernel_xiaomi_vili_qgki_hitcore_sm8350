@@ -6125,6 +6125,79 @@ static void dsi_display_firmware_display(const struct firmware *fw,
  * reboot notifier chain directly and send the panel-off sequence. */
 static struct dsi_display *g_qgki_blank_display;
 
+/* QGKI-HitCore v47: hook set by the display driver, used by
+ * kernel_restart_prepare() for the late (post device_shutdown) blank */
+extern void (*qgki_display_force_blank_hook)(void);
+
+/* QGKI-HitCore v47: real hard-off of the panel.
+ *
+ * v46 called dsi_panel_unprepare() only — in this CAF tree that function
+ * just sends the POST_OFF DSI commands and does NOT touch the power.
+ * The actual power cut (reset gpio low, pinctrl off, panel vregs off)
+ * lives in dsi_panel_post_unprepare() -> dsi_panel_power_off().
+ * Without it the AMOLED controller keeps the last frame alive, which is
+ * exactly the frozen screen we see after rebooting from recovery.
+ *
+ * Order follows the CAF shutdown path (dsi_display_poweroff):
+ *   engine off -> panel disable (0x28) -> unprepare -> post_unprepare
+ *   (rails off) -> PHY off -> DSI ctrl vregs off.
+ * Every step is logged so pstore/ramoops shows where the chain stops. */
+static void dsi_display_hard_blank(struct dsi_display *display)
+{
+	int rc = 0;
+
+	if (!display || !display->panel)
+		return;
+
+	pr_info("[%s] QGKI-HitCore: hard blank start\n", display->name);
+
+	mutex_lock(&display->display_lock);
+
+	if (display->config.panel_mode == DSI_OP_VIDEO_MODE) {
+		rc = dsi_display_vid_engine_disable(display);
+		pr_info("[%s] hard blank: vid engine off rc=%d\n",
+			display->name, rc);
+	} else if (display->config.panel_mode == DSI_OP_CMD_MODE) {
+		rc = dsi_display_cmd_engine_disable(display);
+		pr_info("[%s] hard blank: cmd engine off rc=%d\n",
+			display->name, rc);
+	}
+
+	rc = dsi_panel_disable(display->panel);
+	pr_info("[%s] hard blank: panel disable (0x28) rc=%d\n",
+		display->name, rc);
+
+	rc = dsi_panel_unprepare(display->panel);
+	pr_info("[%s] hard blank: panel unprepare (post-off) rc=%d\n",
+		display->name, rc);
+
+	/* the real power cut: reset gpio low + pinctrl off + vregs off */
+	rc = dsi_panel_post_unprepare(display->panel);
+	pr_info("[%s] hard blank: panel post-unprepare (rails off) rc=%d\n",
+		display->name, rc);
+
+	rc = dsi_display_phy_power_off(display);
+	pr_info("[%s] hard blank: phy off rc=%d\n", display->name, rc);
+
+	rc = dsi_display_ctrl_power_off(display);
+	pr_info("[%s] hard blank: ctrl vregs off rc=%d\n",
+		display->name, rc);
+
+	mutex_unlock(&display->display_lock);
+
+	pr_info("[%s] QGKI-HitCore: hard blank done\n", display->name);
+}
+
+/* late hook, called from kernel_restart_prepare() after device_shutdown(),
+ * so the panel is guaranteed to be off even if the DRM shutdown path
+ * touched it or userspace re-enabled the display meanwhile */
+void qgki_display_force_blank(void)
+{
+	if (g_qgki_blank_display)
+		dsi_display_hard_blank(g_qgki_blank_display);
+}
+EXPORT_SYMBOL_GPL(qgki_display_force_blank);
+
 static int dsi_display_blank_on_reboot(struct notifier_block *nb,
 				       unsigned long event, void *cmd)
 {
@@ -6137,19 +6210,7 @@ static int dsi_display_blank_on_reboot(struct notifier_block *nb,
 	    event == SYS_HALT) {
 		pr_info("[%s] QGKI-HitCore: hard blank on reboot/poweroff\n",
 			display->name);
-		/* hard off: stop engine, panel off + unprepare (panel power),
-		 * then DSI PHY and ctrl vregs off — panel cannot hold the
-		 * last frame in video mode this way */
-		mutex_lock(&display->display_lock);
-		if (display->config.panel_mode == DSI_OP_VIDEO_MODE)
-			dsi_display_vid_engine_disable(display);
-		else if (display->config.panel_mode == DSI_OP_CMD_MODE)
-			dsi_display_cmd_engine_disable(display);
-		dsi_panel_disable(display->panel);
-		dsi_panel_unprepare(display->panel);
-		dsi_display_phy_power_off(display);
-		dsi_display_ctrl_power_off(display);
-		mutex_unlock(&display->display_lock);
+		dsi_display_hard_blank(display);
 	}
 	return NOTIFY_DONE;
 }
@@ -6263,6 +6324,10 @@ int dsi_display_dev_probe(struct platform_device *pdev)
 	if (!g_qgki_blank_display) {
 		g_qgki_blank_display = display;
 		register_reboot_notifier(&dsi_display_reboot_nb);
+		/* late blank hook for kernel_restart_prepare() */
+		qgki_display_force_blank_hook = qgki_display_force_blank;
+		pr_info("[%s] QGKI-HitCore: reboot blank notifier + late hook registered\n",
+			display->name);
 	}
 	return 0;
 end:
