@@ -38,7 +38,22 @@
 	};
 
 	memory { device_type = "memory"; reg = <0 0 0 0>; };
-	reserved_memory: reserved-memory { };
+	reserved_memory: reserved-memory {
+		/* QGKI-HitCore v47: ramoops/pstore (reboot logs, incl. panel blank notifier)
+		 * NOTE: 0x80880000 is taken by res_xbl_uefi_log_region (overlap =>
+		 * ramoops probe fails, pstore empty). CAF SM8350 reference uses the
+		 * 0xb0000000 area; 0xb0100000 is above the WLAN CNSS IOVA region
+		 * (0xb0000000+0x10000) and free in this DTS. */
+		ramoops: ramoops@b0100000 {
+			compatible = "ramoops";
+			reg = <0x0 0xb0100000 0x0 0x800000>;
+			record-size = <0x20000>;
+			console-size = <0x40000>;
+			ftrace-size = <0x10000>;
+			pmsg-size = <0x10000>;
+			no-map;
+		};
+	};
 
 	aliases {
 		ufshc1 = &ufshc_mem; /* Embedded UFS Slot */

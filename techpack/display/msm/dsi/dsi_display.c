@@ -6135,9 +6135,21 @@ static int dsi_display_blank_on_reboot(struct notifier_block *nb,
 
 	if (event == SYS_RESTART || event == SYS_POWER_OFF ||
 	    event == SYS_HALT) {
-		DSI_INFO("[%s] blanking panel on reboot/poweroff\n",
-			 display->name);
-		dsi_display_disable(display);
+		pr_info("[%s] QGKI-HitCore: hard blank on reboot/poweroff\n",
+			display->name);
+		/* hard off: stop engine, panel off + unprepare (panel power),
+		 * then DSI PHY and ctrl vregs off — panel cannot hold the
+		 * last frame in video mode this way */
+		mutex_lock(&display->display_lock);
+		if (display->config.panel_mode == DSI_OP_VIDEO_MODE)
+			dsi_display_vid_engine_disable(display);
+		else if (display->config.panel_mode == DSI_OP_CMD_MODE)
+			dsi_display_cmd_engine_disable(display);
+		dsi_panel_disable(display->panel);
+		dsi_panel_unprepare(display->panel);
+		dsi_display_phy_power_off(display);
+		dsi_display_ctrl_power_off(display);
+		mutex_unlock(&display->display_lock);
 	}
 	return NOTIFY_DONE;
 }
