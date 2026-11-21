@@ -1,5 +1,12 @@
 # Changelogs — QGKI-HitCore kernel (vili)
 
+## v47-ksu-susfs - 21/11/2026
+* Fix frozen recovery frame and slow reboot: `reboot()` was swallowed since v41 because the duplicate `CONFIG_KSU_SUSFS` block in `kernel/reboot.c` returned early when `ret == 0` ("missing zero" check); the broken duplicate was removed and the normal reboot path restored
+* Real panel power-off on reboot via `dsi_panel_post_unprepare()` -> `dsi_panel_power_off()`; late display hook performs power-off only
+* Fixed ramoops/pstore overlap with XBL UEFI log: moved to `0xb0100000/8MB`; ramoops log is preserved and usable
+* Device test passed: reboot from OFOX V6 works, the recovery frame is no longer stuck, and boot times are back to normal
+* KSU-Next UAPI 5 + SUSFS 2.3.0 + PRIORITY_UID_FILTER; pure DRM
+
 ## v45-ksu-susfs - 19/11/2026
 * Fix frozen last frame in recovery on reboot: reboot notifier in dsi_display.c calls dsi_display_disable (panel off) on SYS_RESTART/SYS_POWER_OFF/SYS_HALT; msm_pdev_shutdown fix from v44 kept for poweroff path
 * Pure DRM (FB=n) from v43; KSU-Next UAPI 5 + SUSFS 2.3.0 + PRIORITY_UID_FILTER
