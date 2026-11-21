@@ -38,7 +38,7 @@ KernelSU-Next (`legacy-susfs-v2`), sidex15 susfs, osm0sis AnyKernel3.
 License: GPL-2.0 (see LICENSE). See CHANGELOG.md.
 
 ## About
-QGKI-HitCore custom kernel for Xiaomi 11T Pro (vili). Branches: `main` (stable v41), `greenfox` (battery/perf branch).
+QGKI-HitCore custom kernel for Xiaomi 11T Pro (vili). Branches: `main`
 
 
 Credits: xiaomi-lisa-devs base, KernelSU-Next, sidex15 SUSFS, osm0sis AnyKernel3.
