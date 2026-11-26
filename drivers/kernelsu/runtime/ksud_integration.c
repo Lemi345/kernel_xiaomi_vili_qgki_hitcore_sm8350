@@ -785,14 +785,32 @@ int __maybe_unused ksu_handle_vfs_read(struct file **file_ptr, char __user **buf
 #define STAT_NATIVE 0
 #define STAT_STAT64 1
 
+// Adjust the size reported by fstat() for the init.rc file so that the
+// reader also picks up the KSU init.rc fragment that is appended to the read
+// stream. Android 17 (libbase ReadFdToString) reads exactly st_size bytes,
+// so without this adjustment the appended fragment is never delivered.
+//
+// The new size is always computed from the real size of the file and not
+// from the value that is already stored in the user buffer, so repeated
+// fstat() calls of the same file stay idempotent.
 __attribute__((cold))
-static noinline void ksu_common_newfstat_ret(unsigned int fd_int, void **statbuf_ptr, 
+static noinline void ksu_common_newfstat_ret(unsigned int fd_int, void **statbuf_ptr,
 			const int type, const char *syscall_name)
 {
+	struct file *file;
+	loff_t real_size;
+	void __user *statbuf;
+
 	if (!is_init(current_cred()))
 		return;
 
-	struct file *file = fget(fd_int);
+	// The fragment is appended only once: when it is already delivered the
+	// original size has to be reported again, otherwise the reader would
+	// wait for bytes that will never arrive.
+	if ((size_t)ksu_rc_pos >= ksu_rc_len)
+		return;
+
+	file = fget(fd_int);
 	if (!file)
 		return;
 
@@ -800,43 +818,43 @@ static noinline void ksu_common_newfstat_ret(unsigned int fd_int, void **statbuf
 		fput(file);
 		return;
 	}
+
+	real_size = i_size_read(file->f_inode);
 	fput(file);
 
-	pr_info("%s: stat init.rc \n", syscall_name);
+	pr_info("%s: stat init.rc\n", syscall_name);
 
-	uintptr_t statbuf_ptr_local = (uintptr_t)*(void **)statbuf_ptr;
-	void __user *statbuf = (void __user *)statbuf_ptr_local;
+	statbuf = (void __user *)(uintptr_t)*(void **)statbuf_ptr;
 	if (!statbuf)
 		return;
 
-	void __user *st_size_ptr;
-	long size, new_size;
-	size_t len;
-
-	st_size_ptr = statbuf + offsetof(struct stat, st_size);
-	len = sizeof(long);
-
 #if defined(__ARCH_WANT_STAT64) || defined(__ARCH_WANT_COMPAT_STAT64)
-	if (type) {
-		st_size_ptr = statbuf + offsetof(struct stat64, st_size);
-		len = sizeof(long long);
-	}
-#endif
+	if (type == STAT_STAT64) {
+		struct stat64 __user *stat64buf = (struct stat64 __user *)statbuf;
+		long long new_size = (long long)real_size + (long long)ksu_rc_len;
 
-	if (copy_from_user(&size, st_size_ptr, len)) {
-		pr_info("%s: read statbuf 0x%lx failed \n", syscall_name, (unsigned long)st_size_ptr);
+		pr_info("%s: adding ksu_rc_len: %lld -> %lld\n", syscall_name,
+			(long long)real_size, new_size);
+		if (copy_to_user(&stat64buf->st_size, &new_size, sizeof(new_size)))
+			pr_info("%s: add ksu_rc_len failed: statbuf 0x%lx\n",
+				syscall_name, (unsigned long)statbuf);
+		else
+			pr_info("%s: added ksu_rc_len\n", syscall_name);
 		return;
 	}
+#endif
+	{
+		struct stat __user *stat_struct = (struct stat __user *)statbuf;
+		off_t new_size = (off_t)real_size + (off_t)ksu_rc_len;
 
-	new_size = size + ksu_rc_len;
-	pr_info("%s: adding ksu_rc_len: %ld -> %ld \n", syscall_name, size, new_size);
-		
-	if (!copy_to_user(st_size_ptr, &new_size, len))
-		pr_info("%s: added ksu_rc_len \n", syscall_name);
-	else
-		pr_info("%s: add ksu_rc_len failed: statbuf 0x%lx \n", syscall_name, (unsigned long)st_size_ptr);
-	
-	return;
+		pr_info("%s: adding ksu_rc_len: %lld -> %lld\n", syscall_name,
+			(long long)real_size, (long long)new_size);
+		if (copy_to_user(&stat_struct->st_size, &new_size, sizeof(new_size)))
+			pr_info("%s: add ksu_rc_len failed: statbuf 0x%lx\n",
+				syscall_name, (unsigned long)statbuf);
+		else
+			pr_info("%s: added ksu_rc_len\n", syscall_name);
+	}
 }
 
 void ksu_handle_newfstat_ret(unsigned int *fd, struct stat __user **statbuf_ptr)

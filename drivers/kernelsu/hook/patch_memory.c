@@ -74,6 +74,17 @@ unsigned long phys_from_virt(unsigned long addr, int *err)
 #else
     pud = pud_offset(pgd, addr);
 #endif
+#if defined(pud_sect) && defined(CONFIG_PGTABLE_LEVELS) && CONFIG_PGTABLE_LEVELS > 3
+    // 1GB block mapping: the PUD entry is a section descriptor, not a table
+    // pointer. It has to be handled before pud_bad(), which rejects every
+    // non-table entry.
+    if (pud_sect(*pud)) {
+        pr_debug("Address 0x%lx maps to a PUD-level section\n", addr);
+        if (!pud_valid(*pud))
+            goto fail;
+        return __pud_to_phys(*pud) + ((addr & ~PUD_MASK));
+    }
+#endif
     if (pud_none(*pud) || pud_bad(*pud))
         goto fail;
     pr_debug("pud of 0x%lx p=0x%lx v=0x%lx", addr, (uintptr_t)pud,
@@ -88,6 +99,19 @@ unsigned long phys_from_virt(unsigned long addr, int *err)
     pmd = pmd_offset(pud, addr);
     pr_debug("pmd of 0x%lx p=0x%lx v=0x%lx", addr, (uintptr_t)pmd,
              (uintptr_t)pmd_val(*pmd));
+#if defined(pmd_sect)
+    // 2MB block mapping: on arm64 the PMD entry of a block mapping is a
+    // section descriptor (PMD_TYPE_SECT) and not a table pointer. This is
+    // the normal case for the kernel image mapping (.rodata is mapped with
+    // NO_CONT_MAPPINGS, so it ends up as PMD block mappings). It has to be
+    // handled before pmd_bad(), which rejects every non-table entry.
+    if (pmd_sect(*pmd)) {
+        pr_debug("Address 0x%lx maps to a PMD-level section\n", addr);
+        if (!pmd_valid(*pmd))
+            goto fail;
+        return __pmd_to_phys(*pmd) + ((addr & ~PMD_MASK));
+    }
+#endif
 #if defined(pmd_leaf)
     if (pmd_leaf(*pmd)) {
         pr_debug("Address 0x%lx maps to a PMD-level huge page\n", addr);

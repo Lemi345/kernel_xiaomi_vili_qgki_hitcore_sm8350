@@ -75,8 +75,34 @@ static inline long ksu_sth_call_orig(int nr, const struct pt_regs *regs)
 	return orig(regs);
 }
 
+// Write a syscall table entry and verify that the table really contains the
+// requested handler afterwards. A successful ksu_patch_text() only means that
+// the physical write did not fault, so the value has to be read back from the
+// table to be sure that the hook is really installed.
+static int ksu_sth_write_entry(int nr, syscall_fn_t value, const char *action)
+{
+	syscall_fn_t actual;
+
+	if (ksu_patch_text(&ksu_sth_syscall_table[nr], &value, sizeof(value),
+			   KSU_PATCH_TEXT_FLUSH_DCACHE)) {
+		pr_err("sth: %s syscall %d failed\n", action, nr);
+		return -EIO;
+	}
+
+	actual = READ_ONCE(ksu_sth_syscall_table[nr]);
+	if (actual != value) {
+		pr_err("sth: %s syscall %d readback mismatch: expected 0x%lx, got 0x%lx\n",
+		       action, nr, (unsigned long)value, (unsigned long)actual);
+		return -EIO;
+	}
+
+	return 0;
+}
+
 static int ksu_sth_patch(int nr, syscall_fn_t fn)
 {
+	int ret;
+
 	if (!ksu_sth_syscall_table)
 		return -ENOENT;
 
@@ -84,11 +110,22 @@ static int ksu_sth_patch(int nr, syscall_fn_t fn)
 		(unsigned long)READ_ONCE(ksu_sth_syscall_table[nr]),
 		(unsigned long)fn);
 
-	if (ksu_patch_text(&ksu_sth_syscall_table[nr], &fn, sizeof(fn),
-			   KSU_PATCH_TEXT_FLUSH_DCACHE)) {
-		pr_err("sth: patch syscall %d failed\n", nr);
-		return -EIO;
+	ret = ksu_sth_write_entry(nr, fn, "patch");
+	if (ret) {
+		// A failed write leaves the original handler in place, only a
+		// readback mismatch can leave a partially written entry behind.
+		// Restore the original handler in that case.
+		syscall_fn_t orig = ksu_sth_get_orig(nr);
+		syscall_fn_t actual = READ_ONCE(ksu_sth_syscall_table[nr]);
+
+		if (orig && orig != fn && actual != orig) {
+			pr_err("sth: rolling back syscall %d to 0x%lx\n", nr,
+			       (unsigned long)orig);
+			ksu_sth_write_entry(nr, orig, "rollback");
+		}
+		return ret;
 	}
+
 	return 0;
 }
 
@@ -271,6 +308,7 @@ void __init ksu_syscall_table_hook_init(void)
 void __exit ksu_syscall_table_hook_exit(void)
 {
 	int i;
+	int failed = 0;
 
 	if (!ksu_sth_syscall_table)
 		return;
@@ -283,14 +321,15 @@ void __exit ksu_syscall_table_hook_exit(void)
 
 		pr_info("sth: restore syscall %d to 0x%lx\n", nr,
 			(unsigned long)orig);
-		if (ksu_patch_text(&ksu_sth_syscall_table[nr], &orig,
-				   sizeof(orig),
-				   KSU_PATCH_TEXT_FLUSH_DCACHE))
-			pr_err("sth: restore syscall %d failed\n", nr);
+		if (ksu_sth_write_entry(nr, orig, "restore"))
+			failed++;
 	}
 	ksu_sth_count = 0;
 
 	mutex_unlock(&ksu_sth_lock);
+
+	if (failed)
+		pr_err("sth: %d syscalls failed to restore\n", failed);
 }
 
 #else // !KSU_SYSCALL_TABLE_HOOK
