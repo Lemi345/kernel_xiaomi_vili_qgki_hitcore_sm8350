@@ -1,5 +1,15 @@
 # Changelogs — QGKI-HitCore kernel (vili)
 
+## v48-prep-ksu-susfs - 26/11/2026
+* Fix A17 init.rc injection: on Android 17 libbase `ReadFdToString` reads exactly `st_size` bytes returned by `fstat()`, so the KernelSU init.rc fragment was never delivered — init did not run the injected `on post-fs-data` action, ksud did not start and module updates stayed in the pending directory after a reboot
+* `fs/stat.c`: the manual `newfstat()`/`fstat64()` return hook is now called after the stat structure is copied to user space, so the size reported to init includes the appended fragment (manual hook stays disabled in kprobes mode, where the kretprobe already does the same)
+* `ksud_integration.c`: the adjusted size is computed from the real file size instead of adding it to the value already present in the user buffer — repeated `fstat()` calls of the same file stay idempotent and the size is not corrected twice
+* Fix arm64 syscall-table hooking, which did not work at all before (`sth: 0/4 syscalls hooked`, `failed to find phy addr for patch dst addr`): `phys_from_virt()` now handles `pmd_sect()`/`pud_sect()` (the syscall table lives in `.rodata`, which arm64 maps with `NO_CONT_MAPPINGS` as PMD section mappings) before the `pmd_bad()`/`pud_bad()` checks; the PTE path is unchanged
+* `syscall_table_hook.c`: every patched entry is read back with `READ_ONCE()` and rolled back if the table does not contain the expected handler — a silently failed patch is no longer counted as an installed hook
+* Live device test passed: the syscall-table hooks are confirmed working (`KernelSU: newfstatat su->sh!`, `KernelSU: faccessat su->sh!`, `KernelSU: sys_execve su found` in dmesg); the old `sth: 0/4` failure no longer reproduces
+* Version prefix `-prep-`: the release name is now `5.4.302-QGKI-HitCore-v48-prep-ksu-susfs`. This is a preparation build (sent to the A17 user for live validation before a final v48 release), so the `-prep-` marker makes it unambiguous in `uname -r` which build is installed and prevents confusion with a final v48
+* SUSFS and SELinux are not touched; KSU-Next UAPI 5 + SUSFS 2.3.0 + PRIORITY_UID_FILTER; pure DRM
+
 ## v47-ksu-susfs - 21/11/2026
 * Fix frozen recovery frame and slow reboot: `reboot()` was swallowed since v41 because the duplicate `CONFIG_KSU_SUSFS` block in `kernel/reboot.c` returned early when `ret == 0` ("missing zero" check); the broken duplicate was removed and the normal reboot path restored
 * Real panel power-off on reboot via `dsi_panel_post_unprepare()` -> `dsi_panel_power_off()`; late display hook performs power-off only
