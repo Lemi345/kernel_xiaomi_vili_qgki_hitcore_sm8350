@@ -382,9 +382,6 @@ static int nf_queue_checksum_help(struct sk_buff *entskb)
 			return -EINVAL;
 	}
 
-	if (skb_csum_is_sctp(entskb))
-		return skb_crc32c_csum_help(entskb);
-
 	return skb_checksum_help(entskb);
 }
 
