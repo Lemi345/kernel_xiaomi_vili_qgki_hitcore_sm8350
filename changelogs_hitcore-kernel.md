@@ -1,5 +1,59 @@
 # Changelogs — QGKI-HitCore kernel (vili)
 
+## v50-ksu-susfs - 30/11/2026
+* **Release type:** full feature + stability release. 38 upstream CAF / stable fixes ported from `Spanish-or-Vanish/kernel_xiaomi_sm8350` (`lineage-24.0`), each as a separate commit with the original upstream authorship preserved (`git am`).
+* **Build:** `5.4.302-QGKI-HitCore-v50-ksu-susfs`, 0 compile errors, LTO link clean, no Oops/BUG/Call Trace/panic in the build log.
+* **Verified on device (A17, Android 17):** boots, root works, all critical subsystems clean — see the full read-only report below.
+
+### POSIX CPU timers — 4-commit series (UAF fix requires the whole series)
+* `243e8d6c6` UPSTREAM: posix-cpu-timers: Remove unnecessary locking around cpu_clock_sample_group (Eric W. Biederman)
+* `a5d660eba` BACKPORT: UPSTREAM: posix-cpu-timers: Store a reference to a pid not a task (Eric W. Biederman) — **prerequisite**, CAF-5.4 still uses `struct cpu_timer.task`
+* `6d9c0ea47` UPSTREAM: posix-cpu-timers: Fix rearm racing against process tick (Frederic Weisbecker)
+* `c4da2a9f9` BACKPORT: posix-cpu-timers: Prevent UAF caused by non-leader exec() race (Thomas Gleixner)
+* Touches `include/linux/posix-timers.h` (`cpu_timer.task` → `cpu_timer.pid`), `kernel/time/posix-cpu-timers.c`, `kernel/exit.c` (`smp_store_release(&tsk->sighand, NULL)`), `kernel/signal.c` (`smp_acquire__after_ctrl_dep()`). The `it.cpu.task` field is gone from the tree.
+
+### Display — 3 of 8 candidate commits ported, the rest verified as already applied or inapplicable
+* `362f92248` disp: msm: sde: dsi: only configure dsc in crtc_commit thread (Chen Zhao) — DSC is now configured only in the commit thread
+* `c60dd2cde` disp: msm: dp: fix double freeing of bridge memory (Harini Manikumar) — DP bridge memory double-free
+* `b6177de83` disp: msm: sde: set possible clones for all encoders (Harini Manikumar) — adapted to CAF: the tree has no `catalog->max_cwb`, the guard uses the boolean `catalog->has_cwb_support` instead
+* Dropped as already present in the base: ESD div-by-zero (`sde_crtc.h`), VBIF shift UB (`sde_rotator_r3.c`), `display->modes = NULL` after `kfree` (`dsi_display.c`). Dropped as inapplicable: FOD-HBM request (no `panel_initialized` guard in our `dsi_panel_request_fod_hbm`), eDP `panel_init` (our `panel->init` is on the power-on path).
+* **Not touched:** `dsi_panel.c` / `dsi_panel.h`, `sde_crtc.c`, `sde_mdp.c`, `msm_drv.c`, all DTS and display configs. The custom blank-on-reboot path is intact (`QGKI-HitCore` markers and `qgki_display_force_blank()` in the built Image).
+
+### Network / security — 29 CAF fixes
+* IPv4: validate `checksum_start` before completing the checksum (Michael S. Tsirkin); free `inet_opt`/`ireq_opt` after an RCU grace period (Eric Dumazet); strip GSO state from fragments before reassembly (Xinyang Ge)
+* Netfilter: `nf_conntrack_h323` zero-length check (Jenny Guanni Qu); `nfnetlink_queue` checksum handling kept on the CAF path with an added `checksum_start` validation (our own commit — the upstream SCTP variant needs `skb_csum_is_sctp()`, which does not exist in CAF-5.4)
+* XFRM/ESP: avoid in-place decrypt on shared skb fragments (Kuan-Ting Chen)
+* TIPC: double-free in `tipc_buf_append()` (Lee Jones); `bc_ackers` underflow on duplicate `GRP_ACK_MSG` (Oleh Konko)
+* TLS: race in `tls_sw_cancel_work_tx()` (Hyunwoo Kim)
+* Tun: bound receive headroom (Asim Viladi Oglu Manizada)
+* Bluetooth: RFCOMM listener socket held during `rfcomm_connect_ind()` (Zhang Cen); NFC LLCP UAF in `nfc_llcp_recv_cc()` and `nfc_llcp_sock_release()` (Lee Jones)
+* UNIX: UAF read of `tail->len` in `unix_stream_data_wait()` (Jann Horn)
+* Crypto: ECC carry overflow in VLI multiplication (Anastasia Tishchenko)
+* QSEEcom: list head dereference on listener lookup miss (Tashfin Shakeer Rhythm)
+* FUSE-BPF: check the inode before `fuse_file_put` (Paul Lawrence)
+
+### Filesystem / GPU / audio / misc
+* F2FS: UAF of `f2fs_inode_info` in `f2fs_free_dic` (Zhiguo Niu)
+* ADSP audio: copy the AAC config from its allocation (Tashfin Shakeer Rhythm); `mmhardware_sysfs` module init/exit CFI error (Giovanni Ricca); `wcd_cpe` implicit enum-enum cast (Michael Bestas)
+* GPU: `adreno_a6xx_rpmh` use the addrs type for the addrs allocation (Tashfin Shakeer Rhythm)
+* SCSI: UFS-QCOM release the host lock on an invalid testbus config (Tashfin Shakeer Rhythm)
+* `rmnet`: free the header skb with `kfree_skb` (Tashfin Shakeer Rhythm)
+* ICNSS2: free the cooling device on registration failure (Tashfin Shakeer Rhythm)
+* HID: OOB read in `hid_get_report` for numbered reports (Lee Jones); Logitech-DJ REPORT_ID_DJ_SHORT user-initiated OOB write and wrong bad-DJ_SHORT detection (Lee Jones); `hid_report_enum` naming (Lee Jones); `printk_ratelimited` variants for `hid_warn()` (Vicki Pfau)
+
+### Invariants kept intact
+* Verified by `git diff e24b41c14..HEAD`: regulator/OPP, DTS, `drivers/staging/qcacld-3.0` (Wi-Fi), `mm/zram`, `drivers/cpufreq`, `kernel/power`, `drivers/thermal`, `kernel/sched`, KGSL and the KernelSU/SUSFS sources are **untouched**. Total diff: 45 files, +487/−234.
+* `CONFIG_HZ=300`, `CONFIG_KSU=y`, `CONFIG_KSU_SUSFS=y`, `CONFIG_MODVERSIONS=y`, `CONFIG_IKCONFIG=y`; CASS and NTsync are absent.
+
+### Device verification (A17 / Android 17)
+* Boots normally, root works.
+* **KernelSU syscall-table hook counters = 1/1/1/0** (`newfstatat`/`faccessat`/`execve`/`execveat`) — exactly the v48 baseline, so the v48-prep execve fix did not regress after the `kernel/exit.c` / `kernel/signal.c` changes.
+* pstore/ramoops early-boot markers confirm the v48-prep init.rc injection still works on v50: `second_stage executed`, `read init.rc, rc_count: 355`, `read_iter_proxy: append 355 / append done`, `stop init_rc_hook`.
+* Blank-on-reboot hook registers (`QGKI-HitCore: reboot blank notifier + late hook registered`); the reboot path from recovery works (`Received sys.powerctl` → `Reboot start` → `reboot: Restarting system`), so the v47 `kernel/reboot.c` fix still holds.
+* Live dmesg and pstore: zero Oops / BUG / Call Trace / use-after-free / WARNING / soft lockup / rcu stall / panic; display, network, HID, f2fs and GPU subsystems clean.
+* ZIP: `vili-QGKI-HitCore-v50-ksu-susfs.zip`, SHA256 `465c31bfd184eb647372b735098e6de1b4af474d0fc4486a358535cf4c38ba21`.
+* **Not included on purpose:** SELinux per-file labeling for functionfs (`7ae75b215`) — ADB is proven working on this device and the feature is only used by Android 16 QPR0 frameworks; staged for a later release.
+
 ## v48-prep-ksu-susfs - 26/11/2026
 * Fix A17 init.rc injection: on Android 17 libbase `ReadFdToString` reads exactly `st_size` bytes returned by `fstat()`, so the KernelSU init.rc fragment was never delivered — init did not run the injected `on post-fs-data` action, ksud did not start and module updates stayed in the pending directory after a reboot
 * `fs/stat.c`: the manual `newfstat()`/`fstat64()` return hook is now called after the stat structure is copied to user space, so the size reported to init includes the appended fragment (manual hook stays disabled in kprobes mode, where the kretprobe already does the same)

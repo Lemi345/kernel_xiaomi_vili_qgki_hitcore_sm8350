@@ -12,7 +12,6 @@ Variants: `-ksu-susfs` (root on), `-noroot` (root off). See [BUILD.md](BUILD.md)
 - A15/A17 support (A14/16 untested); splitboot install log in recovery
 - Variants: `-ksu-susfs` (root), `-noroot` (KSU/SUSFS disabled via config)
 
-
 ## Compatibility
 - KernelSU-Next driver: `legacy-susfs-v2` (d999a2a), reports **v3.4.0-legacy-susfs-v2 (33225)**, UAPI **6**;
 - Manager: KernelSU-Next with UAPI 6 (e.g. v3.4.2-131 / 33486+) — no "Kernel update required" card.
@@ -38,7 +37,7 @@ KernelSU-Next (`legacy-susfs-v2`), sidex15 susfs, osm0sis AnyKernel3.
 License: GPL-2.0 (see LICENSE). See CHANGELOG.md.
 
 ## About
-QGKI-HitCore custom kernel for Xiaomi 11T Pro (vili). Branches: `main`
+QGKI-HitCore custom kernel for Xiaomi 11T Pro (vili). Branches: `main` (current release), `release/v50-ksu-susfs` (release snapshot).
 
 
 Credits: xiaomi-lisa-devs base, KernelSU-Next, sidex15 SUSFS, osm0sis AnyKernel3.
