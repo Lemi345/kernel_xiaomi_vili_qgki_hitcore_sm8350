@@ -3,7 +3,7 @@
 ## v50-ksu-susfs - 30/11/2026
 * Full stability release: **38 upstream CAF / stable fixes** ported into the 5.4.302 CAF base, each as its own commit with the original upstream authorship preserved (`git am`).
 * Kernel release: `5.4.302-QGKI-HitCore-v50-ksu-susfs` — 0 compile errors, LTO link clean, no Oops/BUG/Call Trace/panic in the build log.
-* Verified on device (A17 / Android 17): boots, root works, all critical subsystems clean.
+* **Not included on purpose:** SELinux per-file labeling for functionfs (`7ae75b215`) — ADB is proven working on this device and the feature is only used by Android 16 QPR0 frameworks; staged for a later release.
 
 ### POSIX CPU timers — 4 commits (the UAF fix needs the whole series)
 * Remove unnecessary locking around `cpu_clock_sample_group`
@@ -37,19 +37,6 @@
 * `rmnet`: free the header skb with `kfree_skb`
 * ICNSS2: free the cooling device on registration failure
 * HID: fix OOB read in `hid_get_report`; Logitech-DJ `REPORT_ID_DJ_SHORT` fixes; `hid_report_enum` naming; rate-limit `hid_warn()`
-
-### Invariants kept intact
-* Regulator/OPP, DTS, Wi-Fi (`qcacld-3.0`), zram, cpufreq/power/thermal/sched, KGSL and the KernelSU/SUSFS sources are **untouched**. Total diff: 45 files, +487/−234.
-* `CONFIG_HZ=300`, `CONFIG_KSU=y`, `CONFIG_KSU_SUSFS=y`, `CONFIG_MODVERSIONS=y`, `CONFIG_IKCONFIG=y`; CASS and NTsync are absent.
-
-### Device verification (A17 / Android 17)
-* Boots normally, root works.
-* KernelSU syscall-table counters = **1/1/1/0** (`newfstatat`/`faccessat`/`execve`/`execveat`) — exactly the v48 baseline, so the v48-prep execve fix did not regress after the `kernel/exit.c` / `kernel/signal.c` changes.
-* pstore early-boot markers confirm the init.rc injection still works on v50: `read init.rc, rc_count: 355`, `read_iter_proxy: append 355 / append done`, `stop init_rc_hook`.
-* Blank-on-reboot hook registers; reboot from recovery works, so the v47 `kernel/reboot.c` fix still holds.
-* Zero Oops / BUG / Call Trace / use-after-free / WARNING / soft lockup / rcu stall / panic in both live dmesg and ramoops.
-* ZIP: `vili-QGKI-HitCore-v50-ksu-susfs.zip`, SHA256 `465c31bfd184eb647372b735098e6de1b4af474d0fc4486a358535cf4c38ba21`.
-* **Not included on purpose:** SELinux per-file labeling for functionfs (`7ae75b215`) — ADB is proven working on this device and the feature is only used by Android 16 QPR0 frameworks; staged for a later release.
 
 ## v48-prep-ksu-susfs - 26/11/2026
 * Fix A17 init.rc injection: on Android 17 libbase `ReadFdToString` reads exactly `st_size` bytes returned by `fstat()`, so the KernelSU init.rc fragment was never delivered — init did not run the injected `on post-fs-data` action, ksud did not start and module updates stayed in the pending directory after a reboot
