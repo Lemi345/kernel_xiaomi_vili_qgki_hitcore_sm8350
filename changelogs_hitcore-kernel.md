@@ -1,5 +1,14 @@
 # Changelogs — QGKI-HitCore kernel (vili)
 
+## v51-ksu-susfs - 01/12/2026
+* Six upstream fixes ported on top of v50, each as its own commit with the original upstream authorship preserved (`git am`).
+* POSIX CPU timers: clean up the timers of the de-threaded task before freeing them during `exec()` (use-after-free)
+* POSIX CPU timers: fix the pid refcount leak on the `do_cpu_nanosleep()` error path
+* QSEEcom: release `registered_app_list_lock` before leaving on the refcount-overflow path — the lock was left held with interrupts disabled
+* HID: Logitech-HIDPP — keep the device usable when the force-feedback init fails instead of failing the probe (use-after-free in userspace)
+* Crypto: DRBG CTR — return the real error instead of success (CVE-2026-64306); the CTR variant is disabled in our config, so the fix is forward-looking
+* SELinux: enable per-file labeling for functionfs (staged from v50 — per-endpoint labels for ADB, used by Android 16 QPR0)
+
 ## v50-ksu-susfs - 30/11/2026
 * Full stability release: **38 upstream CAF / stable fixes** ported into the 5.4.302 CAF base, each as its own commit with the original upstream authorship preserved (`git am`).
 * Kernel release: `5.4.302-QGKI-HitCore-v50-ksu-susfs` — 0 compile errors, LTO link clean, no Oops/BUG/Call Trace/panic in the build log.
