@@ -1,13 +1,27 @@
 # Changelogs — QGKI-HitCore kernel (vili)
 
 ## v51-ksu-susfs - 01/12/2026
-* Six upstream fixes ported on top of v50, each as its own commit with the original upstream authorship preserved (`git am`).
+* Twenty upstream fixes ported on top of v50, each as its own commit with the original upstream authorship preserved (`git am`).
 * POSIX CPU timers: clean up the timers of the de-threaded task before freeing them during `exec()` (use-after-free)
 * POSIX CPU timers: fix the pid refcount leak on the `do_cpu_nanosleep()` error path
 * QSEEcom: release `registered_app_list_lock` before leaving on the refcount-overflow path — the lock was left held with interrupts disabled
 * HID: Logitech-HIDPP — keep the device usable when the force-feedback init fails instead of failing the probe (use-after-free in userspace)
 * Crypto: DRBG CTR — return the real error instead of success (CVE-2026-64306); the CTR variant is disabled in our config, so the fix is forward-looking
 * SELinux: enable per-file labeling for functionfs (staged from v50 — per-endpoint labels for ADB, used by Android 16 QPR0)
+* FUSE-BPF: fix the verifier bypass in `fuse_prog_is_valid_access()` — the size check let the program read/write past the buffer
+* FUSE-BPF: fix a crash when the BPF iterator is not a `kvec`
+* FUSE-BPF: fix `readdir` for `getdents`
+* KGSL/Adreno: check the ioctl data size correctly — the misplaced parenthesis made the check pass unconditionally
+* Camera req-mgr: do not unlock the handle table before it has been locked (unlock of an unheld spinlock)
+* Camera ISP: fix the memory leak caused by `mem_kdup` on 10 paths
+* ASoC `msm-lsm-client`: fix the LSM session leak in `msm_lsm_close()`
+* ASoC `msm-pcm-host-voice-v2`: release the DSP lock on playback overflow
+* ASoC `wsa883x`: do not free the `devm` allocations on teardown
+* `datarmnet`: free the control skb with `kfree_skb()` — a different file from the v50 header-skb fix
+* 16K app compatibility (`pgsize_migration`, active on 4K kernels): improve the VMA padding logic — clear `VM_PAD_MASK` in `copy_vma()`, validate the padding count, match the dynamic linker by absolute path, restrict padding to `MAP_PRIVATE`
+* 16K app compatibility: allow VMAs that consist entirely of padding pages
+* 16K app compatibility: fix the padding calculation during a VMA split
+* 16K app compatibility: skip fault-around in the ELF segment padding holes
 
 ## v50-ksu-susfs - 30/11/2026
 * Full stability release: **38 upstream CAF / stable fixes** ported into the 5.4.302 CAF base, each as its own commit with the original upstream authorship preserved (`git am`).
