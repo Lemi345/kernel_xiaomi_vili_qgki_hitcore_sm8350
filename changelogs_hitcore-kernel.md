@@ -1,6 +1,6 @@
 # Changelogs — QGKI-HitCore kernel (vili)
 
-## v51-ksu-susfs - 01/12/2026
+## v51-ksu-susfs - 03/12/2026
 * Twenty upstream fixes ported on top of v50, each as its own commit with the original upstream authorship preserved (`git am`).
 * POSIX CPU timers: clean up the timers of the de-threaded task before freeing them during `exec()` (use-after-free)
 * POSIX CPU timers: fix the pid refcount leak on the `do_cpu_nanosleep()` error path
@@ -22,6 +22,11 @@
 * 16K app compatibility: allow VMAs that consist entirely of padding pages
 * 16K app compatibility: fix the padding calculation during a VMA split
 * 16K app compatibility: skip fault-around in the ELF segment padding holes
+
+## v49-ksu-susfs — НЕ СОБИРАЛСЯ (черновик, вошёл в состав v50)
+* Версия была заведена сразу после v48, но **сборка была остановлена до первой полной сборки**: сразу же нашлись недочёты, потребовавшие большого числа правок.
+* Все правки, сделанные в рамках v49, вошли в состав **v50** — именно поэтому v50 и стал первой собранной и опубликованной версией из этой серии.
+* **Тега, релиза и ZIP у v49 нет.** Версия никогда не выходила на устройство, в списке релизов её нет. Её коммиты живут в истории `main` в составе v50; отдельной ветки в репозитории не осталось.
 
 ## v50-ksu-susfs - 30/11/2026
 * Full stability release: **38 upstream CAF / stable fixes** ported into the 5.4.302 CAF base, each as its own commit with the original upstream authorship preserved (`git am`).
