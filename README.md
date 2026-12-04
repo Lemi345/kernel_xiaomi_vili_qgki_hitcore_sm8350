@@ -2,12 +2,18 @@
 
 ![banner](assets/banner.png)
 
-Linux 5.4.302 QGKI custom kernel for daily use — behaves like a stock-stable kernel (all critical drivers built-in: WLAN, camera, audio, rmnet, slimbus), with optional root via built-in **KernelSU-Next** (legacy, syscall-table hook) and **SUSFS 2.3.0**. Packaged as AnyKernel3 splitboot zip (boot + dtbo + vendor_boot dtb-only).
+QGKI-HitCore is a custom kernel based on Linux 5.4.302, built first and foremost for an everyday, universal and stable user experience. Two variants are offered: one with root support through the KernelSU-Next manager and the SUSFS module, and one without any root integration or SUSFS patches.
 
-Variants: `-ksu-susfs` (root on), `-noroot` (root off). See [BUILD.md](BUILD.md) to build, [changelogs](changelogs_hitcore-kernel.md) for history.
+The kernel is structured around inlining all critical (and not so critical, but still important) drivers directly into the kernel — display, Wi-Fi, audio, camera and so on. This makes the system independent of any AOSP firmware modifications, because the few components that stay external are shipped as regular kernel modules in the `/vendor/lib/modules/` folder. Only genuinely optional components remain external — the TV/DVB tuners (35 modules, for optional USB DVB adapters) and `mmhardware_others.ko` (auxiliary multimedia hardware detection).
+
+The kernel is fully (well, almost fully) synchronized with the latest upstream fixes and patches for vili.
+
+Root integration with KernelSU-Next (in the root variant) is implemented through the newer **syscall-table hook** method: the kernel's syscall table entries are patched directly instead of relying on kprobes or manual hooks. Only four syscalls are involved (`execve`, `execveat`, `faccessat`, `newfstatat`), every patched entry is read back and rolled back if the table does not contain the expected handler, and the original handlers are restored on unload — so a failed patch is never counted as an installed hook.
+
+Variants: `-ksu-susfs` (root on), `-noroot` (root off). See [BUILD.md](BUILD.md) to build, [changelogs_hitcore-kernel.md](changelogs_hitcore-kernel.md) for the full history of changes.
 
 ## Features
-- KernelSU-Next legacy (syscall-table hook), UAPI 5, susfs 2.3.0 (sus_path/sus_mount/sus_kstat/sus_map/open_redirect/spoof_uname...)
+- KernelSU-Next legacy (syscall-table hook), UAPI 5, SUSFS 2.3.0 (sus_path/sus_mount/sus_kstat/sus_map/open_redirect/spoof_uname...)
 - WLAN/camera/rmnet/etc built-in (vendor .ko compatible via MODVERSIONS suffix check)
 - A15/A17 support (A14/16 untested); splitboot install log in recovery
 - Variants: `-ksu-susfs` (root), `-noroot` (KSU/SUSFS disabled via config)
@@ -32,9 +38,22 @@ Variants: `-ksu-susfs` (root on), `-noroot` (root off). See [BUILD.md](BUILD.md)
 5. **Wipe** → **Cache** and **Dalvik/ART Cache**.
 6. **Reboot system**.
 7. If the phone doesn't boot: go back to recovery and restore your backup.
+
 ## Credits
-Base: [Hitomatito/vili-hitcore](https://github.com/Hitomatito/vili-hitcore) (fork of [xiaomi-lisa-devs/android_kernel_qcom_sm8350](https://github.com/xiaomi-lisa-devs/android_kernel_qcom_sm8350), Linux 5.4.302).
-KernelSU-Next (`legacy-susfs-v2`), sidex15 susfs, osm0sis AnyKernel3.
+The base of this project was laid down with the repository [Hitomatito/vili-hitcore](https://github.com/Hitomatito/vili-hitcore) (the repository was deleted / made private by its author), followed by analysis of these repositories:
+- [xiaomi-lisa-devs/android_kernel_qcom_sm8350](https://github.com/xiaomi-lisa-devs/android_kernel_qcom_sm8350) (a fork of LineageOS/android_kernel_qcom_sm8350)
+- [LineageOS/android_kernel_qcom_sm8350](https://github.com/LineageOS/android_kernel_qcom_sm8350)
+- [Spanish-or-Vanish/kernel_xiaomi_sm8350](https://github.com/Spanish-or-Vanish/kernel_xiaomi_sm8350)
+
+A big thank you to the **MiniMax-M3.1-Flash** AI model for its help with the work, the analysis and the bug fixes in the kernel. I use artificial intelligence for this project openly and do not deny that the complex work was not done by me personally by hand — apart from writing the prompts, of course. I understand that this may raise different opinions among some people, and I am stating it openly rather than hiding it.
+
+Thanks also to:
+- [KernelSU-Next](https://github.com/KernelSU-Next/KernelSU-Next) — root solution (legacy-susfs-v2 branch)
+- [sidex15/susfs4ksu-module](https://github.com/sidex15/susfs4ksu-module) — SUSFS userspace module
+- [osm0sis/AnyKernel3](https://github.com/osm0sis/AnyKernel3) — the installer template
+- [LineageOS](https://github.com/LineageOS) and [xiaomi-lisa-devs](https://github.com/xiaomi-lisa-devs) — the upstream kernel and its maintainers
+- Hitomatito — the original base of this fork
+
 License: GPL-2.0 (see LICENSE).
 
 ## About
