@@ -1,7 +1,0 @@
-__crc_usb_descriptor_fillbuf = 0xd2ea2134;
-__crc_usb_gadget_config_buf = 0xf474a207;
-__crc_usb_copy_descriptors = 0x2e09263f;
-__crc_usb_assign_descriptors = 0x72dd4c2a;
-__crc_usb_free_all_descriptors = 0xbd9ac841;
-__crc_usb_otg_descriptor_alloc = 0x3ba30398;
-__crc_usb_otg_descriptor_init = 0xfcddb23a;

@@ -5,3 +5,39 @@ out/
 *.ko
 *.swp
 .DS_Store
+
+# --- HitCore: артефакты сборки (чистка 03.12.2026, 4475 файлов) ---
+# kbuild dependency- и command-файлы
+*.o.d
+*.cmd
+.missing-syscalls.d
+.initramfs_data.cpio.d
+# MODVERSIONS-вывод
+*.symversions
+# списки встроенных модулей
+modules.builtin
+modules.builtin.modinfo
+# промежуточные файлы dtc
+*.dtb.d.dtc.tmp
+*.dtb.d.pre.tmp
+*.dtb.dts.tmp
+*.o.tmp
+# сгенерированные парсеры (bison/flex): только dtc и kconfig
+# (asn1-файлы в crypto/asymmetric_keys и genksyms — легитимные исходники CAF)
+scripts/dtc/dtc-lexer.lex.c
+scripts/dtc/dtc-parser.tab.c
+scripts/dtc/dtc-parser.tab.h
+scripts/kconfig/lexer.lex.c
+scripts/kconfig/parser.tab.c
+scripts/kconfig/parser.tab.h
+# финальные линковки и метаданные
+/System.map
+/kernel/config_data.gz
+/kernel/kheaders_data.tar.xz
+/arch/arm64/kernel/asm-offsets.s
+/kernel/bounds.s
+/scripts/mod/devicetable-offsets.s
+/arch/arm64/kernel/vdso/vdso.so
+/arch/arm64/kernel/vdso/vdso.so.dbg
+/arch/arm64/kernel/vdso32/vdso.so
+/arch/arm64/kernel/vdso32/vdso.so.dbg

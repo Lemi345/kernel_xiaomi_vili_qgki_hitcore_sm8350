@@ -1,4 +1,0 @@
-__crc___fat_fs_error = 0xf38406b5;
-__crc_fat_time_unix2fat = 0x7b1e15f2;
-__crc_fat_truncate_time = 0x814a2c39;
-__crc_fat_update_time = 0xa324b8be;

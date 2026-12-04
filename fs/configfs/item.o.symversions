@@ -1,8 +1,0 @@
-__crc_config_item_set_name = 0xa02eb8a3;
-__crc_config_item_init_type_name = 0x74df780f;
-__crc_config_group_init_type_name = 0x3749bde5;
-__crc_config_item_get = 0x7b6f8ca1;
-__crc_config_item_get_unless_zero = 0xac7c1772;
-__crc_config_item_put = 0xa42bfcc5;
-__crc_config_group_init = 0x8f06f9d7;
-__crc_config_group_find_item = 0x990889aa;

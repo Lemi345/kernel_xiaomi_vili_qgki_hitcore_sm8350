@@ -1,3 +1,0 @@
-drivers/gpu/msm/msm_kgsl.ko
-drivers/gpu/msm/governor_msm_adreno_tz.ko
-drivers/gpu/msm/governor_gpubw_mon.ko

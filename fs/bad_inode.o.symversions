@@ -1,3 +1,0 @@
-__crc_make_bad_inode = 0xbd51e70b;
-__crc_is_bad_inode = 0x7fa68324;
-__crc_iget_failed = 0x32dd76a7;

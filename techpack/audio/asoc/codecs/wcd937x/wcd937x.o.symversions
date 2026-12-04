@@ -1,6 +1,0 @@
-__crc_wcd937x_soc_get_mbhc = 0x0d4d1fe6;
-__crc_wcd937x_get_micb_vout_ctl_val = 0x0d992a40;
-__crc_wcd937x_mbhc_micb_adjust_voltage = 0x76c3645e;
-__crc_wcd937x_micbias_control = 0x6c262aaa;
-__crc_wcd937x_get_codec_variant = 0x56876b3d;
-__crc_wcd937x_info_create_codec_entry = 0xf16d40cd;

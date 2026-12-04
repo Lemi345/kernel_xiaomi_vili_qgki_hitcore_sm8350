@@ -1,3 +1,0 @@
-__crc_uprobe_unregister = 0x06b5ac15;
-__crc_uprobe_register = 0xc0fdb640;
-__crc_uprobe_register_refctr = 0x22a2cd85;

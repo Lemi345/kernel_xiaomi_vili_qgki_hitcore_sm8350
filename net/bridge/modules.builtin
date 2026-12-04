@@ -1,3 +1,0 @@
-net/bridge/bridge.ko
-net/bridge/netfilter/ebtables.ko
-net/bridge/netfilter/ebtable_broute.ko

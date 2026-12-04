@@ -1,3 +1,0 @@
-__crc_drm_hdcp_check_ksvs_revoked = 0x0f26ca25;
-__crc_drm_connector_attach_content_protection_property = 0x0019fc08;
-__crc_drm_hdcp_update_content_protection = 0x941809aa;

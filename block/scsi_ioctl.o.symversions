@@ -1,7 +1,0 @@
-__crc_scsi_command_size_tbl = 0x0334da4e;
-__crc_blk_verify_command = 0x27639220;
-__crc_sg_scsi_ioctl = 0xd72a4bec;
-__crc_scsi_cmd_ioctl = 0xa9876558;
-__crc_scsi_verify_blk_ioctl = 0xf31eb4b3;
-__crc_scsi_cmd_blk_ioctl = 0x297065ef;
-__crc_scsi_req_init = 0xe2ffeef3;

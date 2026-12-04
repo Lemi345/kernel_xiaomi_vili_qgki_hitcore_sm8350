@@ -1,3 +1,0 @@
-__crc_irq_work_queue = 0x4219258d;
-__crc_irq_work_run = 0x541bd60a;
-__crc_irq_work_sync = 0xb41b30df;

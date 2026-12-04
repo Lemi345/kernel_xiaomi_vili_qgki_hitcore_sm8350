@@ -1,6 +1,0 @@
-__crc_ieee80211_sta_ps_transition = 0x13b52f69;
-__crc_ieee80211_sta_pspoll = 0x60d01945;
-__crc_ieee80211_sta_uapsd_trigger = 0x9c23ef80;
-__crc_ieee80211_mark_rx_ba_filtered_frames = 0x8bd90fc6;
-__crc_ieee80211_rx_napi = 0xa37c4f56;
-__crc_ieee80211_rx_irqsafe = 0xed0c1e18;

@@ -1,5 +1,0 @@
-__crc_register_pppox_proto = 0x7e03f2f0;
-__crc_unregister_pppox_proto = 0xe0ff7a18;
-__crc_pppox_unbind_sock = 0xfe5e54af;
-__crc_pppox_ioctl = 0x169ca9f9;
-__crc_pppox_compat_ioctl = 0x3e1ae9b4;

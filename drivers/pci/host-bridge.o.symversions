@@ -1,3 +1,0 @@
-__crc_pci_set_host_bridge_release = 0x5be3033c;
-__crc_pcibios_resource_to_bus = 0xad970f3f;
-__crc_pcibios_bus_to_resource = 0xbf7feac8;

@@ -1,1 +1,0 @@
-cmd_vmlinux := sh scripts/link-vmlinux.sh ld.lld -EL  -maarch64elf -z norelro -mllvm -import-instr-limit=5 -z noexecstack --no-undefined -X -shared -Bsymbolic -z notext  --no-apply-dynamic-relocs --fix-cortex-a53-843419 --build-id --pack-dyn-relocs=relr ;  true

@@ -1,3 +1,0 @@
-__crc_fsverity_file_open = 0x49f3f471;
-__crc_fsverity_prepare_setattr = 0x68346da7;
-__crc_fsverity_cleanup_inode = 0x60deb345;

@@ -1,3 +1,0 @@
-__crc_xsk_reuseq_prepare = 0x77ca08a5;
-__crc_xsk_reuseq_swap = 0xb7e6e1e8;
-__crc_xsk_reuseq_free = 0x104151fc;

@@ -1,6 +1,0 @@
-drivers/usb/host/ehci-hcd.ko
-drivers/usb/host/ehci-pci.ko
-drivers/usb/host/ehci-platform.ko
-drivers/usb/host/xhci-hcd.ko
-drivers/usb/host/xhci-pci.ko
-drivers/usb/host/xhci-plat-hcd.ko

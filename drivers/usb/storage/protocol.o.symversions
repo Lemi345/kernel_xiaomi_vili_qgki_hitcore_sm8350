@@ -1,3 +1,0 @@
-__crc_usb_stor_transparent_scsi_command = 0x17988458;
-__crc_usb_stor_access_xfer_buf = 0x6ea6ecaa;
-__crc_usb_stor_set_xfer_buf = 0x0bf14c23;

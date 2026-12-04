@@ -1,3 +1,0 @@
-__crc_pcie_port_find_device = 0xafe0510d;
-__crc_pcie_port_service_register = 0x49463b8e;
-__crc_pcie_port_service_unregister = 0x0d715f7d;

@@ -1,3 +1,0 @@
-__crc_register_filesystem = 0x8ffc379d;
-__crc_unregister_filesystem = 0xc0b9ecea;
-__crc_get_fs_type = 0x7f8fe9ed;

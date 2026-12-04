@@ -1,4 +1,0 @@
-__crc_hwrng_register = 0x6cfb19d0;
-__crc_hwrng_unregister = 0xb605aeff;
-__crc_devm_hwrng_register = 0x2ac22d0e;
-__crc_devm_hwrng_unregister = 0x5ab405c6;

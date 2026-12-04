@@ -1,5 +1,0 @@
-__crc_kernfs_path_from_node = 0xbcb8e560;
-__crc_kernfs_get = 0x48a16285;
-__crc_kernfs_put = 0x1f13f15a;
-__crc_kernfs_find_and_get_ns = 0xe3c95b25;
-__crc_kernfs_notify = 0xfbe8dba9;

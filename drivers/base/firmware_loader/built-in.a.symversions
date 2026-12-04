@@ -1,9 +1,0 @@
-__crc_fw_fallback_config = 0xd3ae7756;
-__crc_firmware_config_table = 0xb3c72e65;
-__crc_request_firmware = 0xbaead593;
-__crc_firmware_request_nowarn = 0xc6a72c3f;
-__crc_request_firmware_direct = 0x2af2ad31;
-__crc_firmware_request_cache = 0x2b304033;
-__crc_request_firmware_into_buf = 0x9a007460;
-__crc_release_firmware = 0x3b490dc5;
-__crc_request_firmware_nowait = 0x7becbb98;

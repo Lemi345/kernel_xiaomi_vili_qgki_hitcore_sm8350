@@ -1,3 +1,0 @@
-__crc_hidraw_report_event = 0x80caee84;
-__crc_hidraw_connect = 0x71d62e1f;
-__crc_hidraw_disconnect = 0x2fde6e7d;

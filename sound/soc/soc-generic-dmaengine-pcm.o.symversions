@@ -1,3 +1,0 @@
-__crc_snd_dmaengine_pcm_prepare_slave_config = 0xf081c767;
-__crc_snd_dmaengine_pcm_register = 0x249b9323;
-__crc_snd_dmaengine_pcm_unregister = 0x2407643b;

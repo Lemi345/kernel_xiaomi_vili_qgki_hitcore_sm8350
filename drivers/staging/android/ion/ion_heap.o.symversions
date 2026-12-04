@@ -1,3 +1,0 @@
-__crc_ion_heap_map_kernel = 0x3975af7c;
-__crc_ion_heap_unmap_kernel = 0x9bc683ea;
-__crc_ion_heap_map_user = 0x6849b83c;

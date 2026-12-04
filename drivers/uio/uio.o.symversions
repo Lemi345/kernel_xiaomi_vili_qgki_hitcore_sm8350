@@ -1,3 +1,0 @@
-__crc_uio_event_notify = 0x5105f658;
-__crc___uio_register_device = 0x12ccff4e;
-__crc_uio_unregister_device = 0xef27ade4;

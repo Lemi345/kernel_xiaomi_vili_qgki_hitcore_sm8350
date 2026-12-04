@@ -1,3 +1,0 @@
-__crc_fsverity_verify_page = 0x05b44809;
-__crc_fsverity_verify_bio = 0x7b3a137b;
-__crc_fsverity_enqueue_verify_work = 0x57244555;

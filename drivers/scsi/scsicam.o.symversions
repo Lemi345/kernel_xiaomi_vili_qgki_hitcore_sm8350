@@ -1,3 +1,0 @@
-__crc_scsi_bios_ptable = 0xaa4597c6;
-__crc_scsicam_bios_param = 0x55cb6a89;
-__crc_scsi_partsize = 0x4afe9a77;

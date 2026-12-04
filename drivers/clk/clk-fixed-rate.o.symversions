@@ -1,7 +1,0 @@
-__crc_clk_fixed_rate_ops = 0x0eb75a95;
-__crc_clk_hw_register_fixed_rate_with_accuracy = 0xf5146ea3;
-__crc_clk_register_fixed_rate_with_accuracy = 0x79a83166;
-__crc_clk_hw_register_fixed_rate = 0x12b6964c;
-__crc_clk_register_fixed_rate = 0x40d794ae;
-__crc_clk_unregister_fixed_rate = 0x52252316;
-__crc_clk_hw_unregister_fixed_rate = 0x71b2724e;

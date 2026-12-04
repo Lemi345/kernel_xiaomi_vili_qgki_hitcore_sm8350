@@ -1,3 +1,0 @@
-__crc_scsi_set_medium_removal = 0xa4a1e365;
-__crc_scsi_ioctl = 0x959edd70;
-__crc_scsi_ioctl_block_when_processing_errors = 0x46445a1b;

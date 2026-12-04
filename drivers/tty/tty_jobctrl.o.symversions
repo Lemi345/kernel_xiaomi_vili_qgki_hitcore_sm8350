@@ -1,3 +1,0 @@
-__crc_tty_check_change = 0x0055fdae;
-__crc_get_current_tty = 0x38d1e102;
-__crc_tty_get_pgrp = 0x6b08ad5e;

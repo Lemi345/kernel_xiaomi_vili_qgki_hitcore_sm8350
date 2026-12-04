@@ -1,9 +1,0 @@
-__crc_gspca_debug = 0x9670af2c;
-__crc_gspca_frame_add = 0x4d7ffdff;
-__crc_gspca_dev_probe2 = 0xd12d874b;
-__crc_gspca_dev_probe = 0xe2a61177;
-__crc_gspca_disconnect = 0xead5c741;
-__crc_gspca_suspend = 0xfa8695dc;
-__crc_gspca_resume = 0x23758874;
-__crc_gspca_expo_autogain = 0x238d7f4f;
-__crc_gspca_coarse_grained_expo_autogain = 0x885e9508;

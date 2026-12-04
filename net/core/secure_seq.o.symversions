@@ -1,5 +1,0 @@
-__crc_secure_tcpv6_ts_off = 0xdaac9a70;
-__crc_secure_tcpv6_seq = 0x0c25ec48;
-__crc_secure_ipv6_port_ephemeral = 0x0209f3a7;
-__crc_secure_tcp_seq = 0xb2405efc;
-__crc_secure_ipv4_port_ephemeral = 0xe3840e18;

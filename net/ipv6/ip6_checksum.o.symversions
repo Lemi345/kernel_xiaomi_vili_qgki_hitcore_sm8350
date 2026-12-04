@@ -1,3 +1,0 @@
-__crc_csum_ipv6_magic = 0x4d65cbd5;
-__crc_udp6_csum_init = 0xa881d958;
-__crc_udp6_set_csum = 0x75151c10;

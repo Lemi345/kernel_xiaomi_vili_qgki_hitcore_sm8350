@@ -1,7 +1,0 @@
-__crc_trace_define_field = 0x9a521d0e;
-__crc_trace_event_raw_init = 0x270813ba;
-__crc_trace_event_ignore_this_pid = 0xaa7d556e;
-__crc_trace_event_buffer_reserve = 0x81a840bf;
-__crc_trace_event_reg = 0x8bb32c69;
-__crc_ftrace_set_clr_event = 0x7c799af9;
-__crc_trace_set_clr_event = 0xd217e9e6;

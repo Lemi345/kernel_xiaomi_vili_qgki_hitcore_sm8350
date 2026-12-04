@@ -1,4 +1,0 @@
-drivers/nvdimm/libnvdimm.ko
-drivers/nvdimm/nd_pmem.ko
-drivers/nvdimm/nd_btt.ko
-drivers/nvdimm/of_pmem.ko
