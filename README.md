@@ -7,15 +7,16 @@ Linux 5.4.302 QGKI custom kernel for daily use — behaves like a stock-stable k
 Variants: `-ksu-susfs` (root on), `-noroot` (root off). See [BUILD.md](BUILD.md) to build, [changelogs](changelogs_hitcore-kernel.md) for history.
 
 ## Features
-- KernelSU-Next legacy (syscall-table hook), UAPI 6, susfs 2.3.0 (sus_path/sus_mount/sus_kstat/sus_map/open_redirect/spoof_uname...)
+- KernelSU-Next legacy (syscall-table hook), UAPI 5, susfs 2.3.0 (sus_path/sus_mount/sus_kstat/sus_map/open_redirect/spoof_uname...)
 - WLAN/camera/rmnet/etc built-in (vendor .ko compatible via MODVERSIONS suffix check)
 - A15/A17 support (A14/16 untested); splitboot install log in recovery
 - Variants: `-ksu-susfs` (root), `-noroot` (KSU/SUSFS disabled via config)
 
 ## Compatibility
-- KernelSU-Next driver: `legacy-susfs-v2` (d999a2a), reports **v3.4.0-legacy-susfs-v2 (33225)**, UAPI **6**;
-- Manager: KernelSU-Next with UAPI 6 (e.g. v3.4.2-131 / 33486+) — no "Kernel update required" card.
-  Download (verified): [KernelSU_Next_v3.4.2_33355-release.apk](https://github.com/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk) (stable) или nightly **v3.4.2-131 (33486, UAPI 6, без плашки «Kernel update required»)** — apk внутри [manager.zip](https://nightly.link/KernelSU-Next/KernelSU-Next/workflows/build-manager-ci/dev/manager.zip) (CI run 42457616563);
+- KernelSU-Next driver: `legacy-susfs-v2` (d999a2a), reports **v3.4.0-legacy-susfs-v2 (33225)**, UAPI **5**;
+- Manager: KernelSU-Next **v3.4.2 (33355)** — UAPI 5.
+  Download: [KernelSU_Next_v3.4.2_33355-release.apk](https://github.com/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk)
+  The kernel accepts only this exact manager build: its signature is pinned by size and SHA256 in `drivers/kernelsu/Kbuild` (`KSU_NEXT_MANAGER_SIZE` / `KSU_NEXT_MANAGER_HASH`), so any other APK (for example a UAPI-6 nightly) is rejected as an incompatible manager;
 - SUSFS: kernel side **v2.3.0**; userspace module susfs4ksu (sidex15) R28+.
   Download: [ksu_module_susfs_1.5.2+_R28.zip](https://github.com/sidex15/susfs4ksu-module/releases/download/v1.5.2%2B_R28/ksu_module_susfs_1.5.2%2B.zip)
 
@@ -34,12 +35,9 @@ Variants: `-ksu-susfs` (root on), `-noroot` (root off). See [BUILD.md](BUILD.md)
 ## Credits
 Base: [Hitomatito/vili-hitcore](https://github.com/Hitomatito/vili-hitcore) (fork of [xiaomi-lisa-devs/android_kernel_qcom_sm8350](https://github.com/xiaomi-lisa-devs/android_kernel_qcom_sm8350), Linux 5.4.302).
 KernelSU-Next (`legacy-susfs-v2`), sidex15 susfs, osm0sis AnyKernel3.
-License: GPL-2.0 (see LICENSE). See CHANGELOG.md.
+License: GPL-2.0 (see LICENSE).
 
 ## About
-QGKI-HitCore custom kernel for Xiaomi 11T Pro (vili). Branches: `main` (current release), `release/v50-ksu-susfs` (release snapshot).
-
-
-Credits: xiaomi-lisa-devs base, KernelSU-Next, sidex15 SUSFS, osm0sis AnyKernel3.
+QGKI-HitCore custom kernel for Xiaomi 11T Pro (vili). The repository has a single branch: `main` (current release).
 
 Changelog: [changelogs_hitcore-kernel.md](changelogs_hitcore-kernel.md)
