@@ -149,14 +149,16 @@ fi
 echo "  ✓ Total: ${#MODULES_FOUND[@]} módulos"
 
 if [ "${#MODULES_FOUND[@]}" -eq 0 ]; then
-    echo "❌ Error: ningún módulo copiado"
-    exit 1
+    # v52-NSFK (esquema B completo): todos los controladores están integrados
+    # en el kernel, no hay .ko externos. Esto NO es un error: el ZIP se arma
+    # sin módulos y do.modules no despliega nada en el dispositivo
+    # (guard por versión de Android en META-INF/.../update-binary).
+    echo "  ℹ️  ningún módulo externo (esquema B: todo integrado en el kernel)"
 fi
 
 # ─── Metadata de módulos (modules.dep/softdep/alias) ──────────
 echo ""
 echo "=== Generar metadata de módulos ==="
-
 # modules.load is intentionally NOT generated — the stock ROM ships with
 # an empty modules.load and vendor_modprobe.sh reads it at boot.  Our .ko
 # files are deployed to /vendor/lib/modules/ and loaded on demand by
@@ -253,6 +255,9 @@ fi
 echo "  ✓ kernel.release: $KREL"
 
 # modules.dep/softdep/alias vía depmod en árbol temporal
+# v52-NSFK: si no hay módulos (esquema B completo) no generamos metadata
+# vacía — el dispositivo no recibirá ningún modules.dep nuestro.
+if [ "${#MODULES_FOUND[@]}" -gt 0 ]; then
 TMPMODS="${STAGING}/lib/modules/${KREL}"
 mkdir -p "$TMPMODS"
 for name in "${MODULES_FOUND[@]}"; do
@@ -294,6 +299,9 @@ else
     : > "${MODS_DIR}/modules.dep"
 fi
 rm -rf "${STAGING}/lib"
+else
+    echo "  ℹ️  sin módulos externos — no se genera modules.dep/softdep/alias"
+fi
 
 # ─── Copiar AnyKernel3 framework ────────────────────────────────
 echo ""
@@ -302,6 +310,23 @@ cp "${AK3_DIR}/anykernel.sh" "${STAGING}/"
 cp -r "${AK3_DIR}/META-INF" "${STAGING}/"
 cp -r "${AK3_DIR}/tools" "${STAGING}/"
 echo "  ✓ anykernel.sh, META-INF, tools"
+
+# ─── Ramdisk genérico GKI (v52-NSFK) ─────────────────────────────
+# En A17 el ramdisk de la partición boot es el "generic GKI" (1.35 MB: solo
+# el binario init + directorios vacíos). Lo empaquetamos para que el
+# instalador pueda SUSTITUIR un ramdisk de recovery (TWRP/OrangeFox) que
+# encuentre en boot — esa es при causa del bootloop con cualquier kernel
+# personalizado. En ROMs antiguos (A15/A16) el ramdisk de boot es completo
+# (48.7 MB) y distinto, por eso allí el instalador solo avisa y conserva el
+# ramdisk del dispositivo (comportamiento de siempre: no se rompen los ROMs
+# viejos).
+GKI_RAMDISK="${AK3_DIR}/ramdisk-a17.cpio.gz"
+if [ -f "$GKI_RAMDISK" ]; then
+    cp "$GKI_RAMDISK" "${STAGING}/ramdisk-a17.cpio.gz"
+    echo "  ✓ ramdisk-a17.cpio.gz ($(du -h "$GKI_RAMDISK" | cut -f1))"
+else
+    echo "  ⚠️  falta ramdisk-a17.cpio.gz — el instalador abortará si boot contiene un recovery"
+fi
 
 # ─── Copiar wifi-modules.sh + .rc ────────────────────────────────
 WIFI_SCRIPT="${KERNEL_DIR}/modules/vendor/etc/init/wifi-modules.sh"
