@@ -26,6 +26,13 @@ android_sdk() {
   echo "$v";
 }
 
+# android_release — версия Android (17, 16, ...) из /system/build.prop
+android_release() {
+  local v;
+  v=$(grep -m1 '^ro.build.version.release=' /system/build.prop 2>/dev/null | cut -d= -f2 | tr -d '\r[:space:]');
+  echo "$v";
+}
+
 # is_recovery_ramdisk — 1, если распакованный рамдиск принадлежит recovery
 # (TWRP / OrangeFox), а не Android-системе
 is_recovery_ramdisk() {
@@ -82,33 +89,29 @@ print_block() {
   [ -n "$p" ] && ui_print " " "$p";
 }
 
-ui_print " ";
-ui_print "Remounting /system as rw...";
 $AKHOME/tools/busybox mount -o rw,remount /system 2>/dev/null;
 
 print_block boot;
 dump_boot;
 
-# --- v52-NSFK: защита от recovery-рамдиска в разделе boot -----------------
-# Установщик берёт рамдиск С УСТРОЙСТВА (в ZIP его раньше не было). Если в
-# разделе boot лежит TWRP/OrangeFox-образ, то в наш boot попадёт
-# recovery-рамдиск => бутлуп любого кастомного ядра (стоковое ядро с
-# TWRP-рамдиском стартует, наше — нет).
-# На A17 (SDK >= 37) структура boot известна: generic GKI-рамдиск, он же
-# приложен к этому ZIP => подставляем его.
-# На старых билдах (A15/A16) поведение НЕ МЕНЯЕМ: там boot-рамдиск полный
-# (48.7 МБ) и отличается, подменять его нечем, а старые ROM у владельца
-# работают как раньше => только предупреждение и продолжение установки.
-if is_recovery_ramdisk "$RAMDISK"; then
-  SDK_V=$(android_sdk);
-  ui_print " " "WARNING: boot contains a recovery ramdisk (TWRP/OrangeFox)";
-  if [ -n "$SDK_V" ] && [ "$SDK_V" -ge 37 ] 2>/dev/null && [ -f "$AKHOME/ramdisk-a17.cpio.gz" ]; then
-    ui_print " " "Android SDK $SDK_V: substituting bundled generic GKI ramdisk";
-    replace_ramdisk_with_gki;
-  else
-    ui_print " " "No bundled ramdisk for this Android version — keeping the device ramdisk";
-    ui_print " " "(if the device does not boot, flash the stock boot image first)";
-  fi;
+# --- v52-NSFK: generic GKI-рамдиск для A17 -----------------------------------
+# Установщик берёт рамдиск С УСТРОЙСТВА (в ZIP своего рамдиска раньше не было).
+# Если в boot лежит TWRP/OrangeFox-образ, в новый boot попадёт recovery-рамдиск
+# => бутлуп любого кастомного ядра (стоковое ядро с TWRP-рамдиском стартует,
+# наше — нет).
+# На A17 (SDK >= 37) в ZIP приложен generic GKI-рамдиск (побайтово совпадает со
+# стоковым рамдиском A17) => ставим его ВСЕГДА, независимо от того, что лежало
+# в boot: так рекавери-рамдиск точно не останется, а результат одинаков.
+# На A15/A16 (SDK < 37) подменять нечем (там полный рамдиск 48.7 МБ) =>
+# только предупреждение, если в boot найден рекавери-рамдиск.
+SDK_V=$(android_sdk);
+REL_V=$(android_release);
+RAMDISK_GKI=0;
+if [ -n "$SDK_V" ] && [ "$SDK_V" -ge 37 ] 2>/dev/null && [ -f "$AKHOME/ramdisk-a17.cpio.gz" ]; then
+  replace_ramdisk_with_gki;
+  RAMDISK_GKI=1;
+elif is_recovery_ramdisk "$RAMDISK"; then
+  ui_print " " "WARNING: boot contains a recovery ramdisk, keeping the device ramdisk";
 fi;
 
 write_boot;
@@ -134,6 +137,13 @@ reset_ak;
 ui_print " ";
 
 ui_print "Patching vendor_boot (dtb only, vendor ramdisk untouched)...";
+if [ "$RAMDISK_GKI" == 1 ]; then
+  if [ -n "$REL_V" ]; then
+    ui_print "Android $REL_V (SDK $SDK_V): generic GKI ramdisk applied";
+  else
+    ui_print "Android SDK $SDK_V: generic GKI ramdisk applied";
+  fi;
+fi;
 print_block vendor_boot;
 split_boot;
 flash_boot;
