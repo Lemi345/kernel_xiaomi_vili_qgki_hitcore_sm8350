@@ -473,24 +473,10 @@ do_modules() {
       ui_print "Magisk/KernelSU installation not found. Skipped!";
     fi;
   else
-    # --- v52-NSFK: на A17 внешние модули не используются и положить их
-    # некуда: /vendor/lib/modules — симлинк на /vendor_dlkm/lib/modules
-    # (которого не существует), /vendor смонтирован ro (erofs). В v52 все
-    # драйверы встроены в ядро, .ko в ZIP нет вообще.
-    local modsdk;
-    modsdk=$(grep -m1 '^ro.build.version.sdk=' /system/build.prop 2>/dev/null | cut -d= -f2 | tr -d '\r[:space:]');
-    if [ -n "$modsdk" ] && [ "$modsdk" -ge 37 ] 2>/dev/null; then
-      ui_print " " "Android SDK $modsdk: external modules are not used on this build, skipping";
-      cd $AKHOME;
-      return 1;
-    fi;
-    if [ -L /vendor/lib/modules ] && [ ! -d /vendor/lib/modules ]; then
-      ui_print " " "/vendor/lib/modules is a broken symlink, skipping module push";
-      cd $AKHOME;
-      return 1;
-    fi;
-    # Проверяем НЕ каталог, а реальные .ko: в v52 каталог modules/ в ZIP есть
-    # (пустая структура system/lib/modules + vendor/lib/modules), но .ko нет.
+    # --- v52-NSFK: в v52 все 35 драйверов встроены в ядро, .ko в ZIP нет
+    # вообще => на ЛЮБОЙ версии Android внешние модули не ставятся.
+    # Поэтому сначала считаем реальные .ko (каталог modules/ в ZIP есть, но
+    # пустой), и только потом смотрим версию Android и состояние /vendor.
     MODCOUNT_PRE=$(find "$AKHOME/modules" -name '*.ko' 2>/dev/null | wc -l);
     if [ "$MODCOUNT_PRE" -eq 0 ]; then
       ui_print " " "No external modules in package (v52-NSFK: all built-in)";
@@ -511,6 +497,19 @@ do_modules() {
           ui_print " " "/vendor is read-only — WLAN diagnostics script skipped";
         fi;
       fi;
+      cd $AKHOME;
+      return 1;
+    fi;
+    # .ko в пакете есть (в v52 такого не бывает) — дальше проверки окружения.
+    local modsdk;
+    modsdk=$(grep -m1 '^ro.build.version.sdk=' /system/build.prop 2>/dev/null | cut -d= -f2 | tr -d '\r[:space:]');
+    if [ -n "$modsdk" ] && [ "$modsdk" -ge 37 ] 2>/dev/null; then
+      ui_print " " "Android SDK $modsdk: external modules are not supported on this build, skipping";
+      cd $AKHOME;
+      return 1;
+    fi;
+    if [ -L /vendor/lib/modules ] && [ ! -d /vendor/lib/modules ]; then
+      ui_print " " "/vendor/lib/modules is a broken symlink, skipping module push";
       cd $AKHOME;
       return 1;
     fi;
