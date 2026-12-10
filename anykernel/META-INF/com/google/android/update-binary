@@ -479,7 +479,9 @@ do_modules() {
     # пустой), и только потом смотрим версию Android и состояние /vendor.
     MODCOUNT_PRE=$(find "$AKHOME/modules" -name '*.ko' 2>/dev/null | wc -l);
     if [ "$MODCOUNT_PRE" -eq 0 ]; then
-      ui_print " " "No external modules in package (v52-NSFK: all built-in)";
+      # v52-NSFK: сообщения намеренно НЕ печатаем — лог установки должен
+      # быть минимальным (решения и конфиги — в git, лог только для
+      # диагностики). Сами действия (WLAN-скрипт ниже) сохраняются.
       # wifi-modules.sh/.rc — это НЕ модули ядра: WLAN/камера встроены в
       # ядро с v38, скрипт только проверяет wlan0 и собирает диагностику.
       # На старых сборках /vendor writable — ставим его, чтобы не потерять
@@ -492,9 +494,9 @@ do_modules() {
           chown 0:0 /vendor/etc/init/wifi-modules.sh 2>/dev/null;
           [ -f "$AKHOME/modules/vendor/etc/init/wifi-modules.rc" ] && \
             cp -f "$AKHOME/modules/vendor/etc/init/wifi-modules.rc" /vendor/etc/init/wifi-modules.rc 2>/dev/null;
-          ui_print " " "Installed WLAN diagnostics script (no .ko to push)";
+          :
         else
-          ui_print " " "/vendor is read-only — WLAN diagnostics script skipped";
+          :
         fi;
       fi;
       cd $AKHOME;
@@ -622,11 +624,11 @@ fi;
 KERNEL_STRING="$(file_getprop anykernel.sh kernel.string)";
 # v52-NSFK: шапка установки — единый блок в рамке, чтобы лог не расползался
 FRAME_W=70;
-FRAME_LINE="+$(printf '%*s' $FRAME_W '' | tr ' ' '_')+";
+FRAME_LINE="+$(printf '%*s' $FRAME_W '' | tr ' ' '-')+";
 frame_row() {
   local t="$1" pad;
   pad=$(printf "%*s" $((FRAME_W - 2 - ${#t})) "");
-  ui_print "| $t$pad |";
+  ui_print "+ $t$pad +";
 };
 ui_print "$FRAME_LINE";
 frame_row "$KERNEL_STRING";
@@ -666,6 +668,7 @@ if [ "$(file_getprop anykernel.sh do.cleanup)" == 1 ]; then
   cleanup;
 fi;
 
-ui_print " " "Done!";
+# v52-NSFK: второй "Done!" не печатаем — в логе остаётся один, из
+# anykernel.sh (конец установки).
 export PATH="$OLD_PATH";
 unset OLD_PATH OUTFD ZIPFILE;
