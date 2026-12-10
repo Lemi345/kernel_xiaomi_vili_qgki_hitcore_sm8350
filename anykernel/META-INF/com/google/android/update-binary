@@ -620,13 +620,28 @@ if [ -f banner ]; then
 fi;
 
 KERNEL_STRING="$(file_getprop anykernel.sh kernel.string)";
-ui_print "$KERNEL_STRING" " " "Support version: A15, A17 (14, 16 not tested)" "Rom type support: AOSP only" "By @daniSng";
+# v52-NSFK: шапка установки — единый блок в рамке, чтобы лог не расползался
+FRAME_W=70;
+FRAME_LINE="+$(printf '%*s' $FRAME_W '' | tr ' ' '_')+";
+frame_row() {
+  local t="$1" pad;
+  pad=$(printf "%*s" $((FRAME_W - 2 - ${#t})) "");
+  ui_print "| $t$pad |";
+};
+ui_print "$FRAME_LINE";
+frame_row "$KERNEL_STRING";
+frame_row "";
+frame_row "Support version: A15,A16,A17 (14, not tested)";
+frame_row "Rom type support: AOSP only";
+frame_row "By @daniSng";
+frame_row "";
+frame_row "AnyKernel3 by osm0sis @ xda-developers";
+ui_print "$FRAME_LINE";
 if [ -f version ]; then
   ui_print " ";
   ui_printfile version;
   ui_print " ";
 fi;
-ui_print " " "AnyKernel3 by osm0sis @ xda-developers" " ";
 grep -oE 'AK_BASE.*' META-INF/com/google/android/updater-script >&2;
 
 setup_env;
