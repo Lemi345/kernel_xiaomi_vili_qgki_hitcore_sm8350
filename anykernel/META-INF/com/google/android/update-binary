@@ -623,12 +623,15 @@ fi;
 
 KERNEL_STRING="$(file_getprop anykernel.sh kernel.string)";
 # v52-NSFK: шапка установки — единый блок в рамке, чтобы лог не расползался
-FRAME_W=70;
-FRAME_LINE="+$(printf '%*s' $FRAME_W '' | tr ' ' '-')+";
+FRAME_W=70;                 # ширина рамки (символов внутри)
+FRAME_IND=4;               # отступ слева — визуально по центру консоли 80 символов
+FRAME_LINE="$(printf '%*s' $FRAME_IND '')+$(printf '%*s' $FRAME_W '' | tr ' ' '-')+";
 frame_row() {
-  local t="$1" pad;
-  pad=$(printf "%*s" $((FRAME_W - 2 - ${#t})) "");
-  ui_print "+ $t$pad +";
+  local t="$1" lp rp inner;
+  inner=$((FRAME_W - 2));
+  lp=$(((inner - ${#t}) / 2));
+  rp=$((inner - ${#t} - lp));
+  ui_print "$(printf '%*s' $FRAME_IND '')+ $(printf '%*s' $lp '')$t$(printf '%*s' $rp '') +";
 };
 ui_print "$FRAME_LINE";
 frame_row "$KERNEL_STRING";
