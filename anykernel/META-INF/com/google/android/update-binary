@@ -631,9 +631,9 @@ KERNEL_STRING="$(file_getprop anykernel.sh kernel.string)";
 #   консоль OFOX = console_width 984 px (тема portrait_hdpi, scale_theme_x = 1.0),
 #   шрифт консоли = RobotoMono.ttf, size=34, dpi=300 -> advance 21 px/символ,
 #   т.е. в строку влезает 46 символов; при 47+ срабатывает word wrap и рамка
-#   "плывёт" (правая стена рвётся). Поэтому FRAME_W=44 (924 px, запас 60 px).
-# Текст в строке ограничен FRAME_W-4 = 40 символами.
-FRAME_W=44;                   # ширина строки рамки (вместе с обоими "+")
+#   "плывёт" (правая стена рвётся). Поэтому FRAME_W=45 (945 px, запас 39 px).
+# Текст в строке ограничен FRAME_W-4 = 41 символами.
+FRAME_W=45;                   # ширина строки рамки (вместе с обоими "+")
 frame_pad() {
   local n="$1" c="$2" s="";
   while [ ${#s} -lt "$n" ]; do s="${s}${c}"; done;
@@ -648,15 +648,21 @@ frame_row() {
   [ "$pad" -lt 0 ] && pad=0;
   ui_print "+ $t$(frame_pad "$pad" ' ') +";
 };
-# kernel.string = "<имя> for <устройство>" — в рамку (44 символа) целиком не
-# влезает, поэтому строка делится на две: имя и устройство.
+# Плотная строка: правый "+" идёт вплотную к тексту (без пробела перед ним).
+# Так влезает длинный текст, который иначе не помещается в FRAME_W.
+# Правый "+" всё равно встаёт на колонку FRAME_W — стена рамки остаётся ровной.
+frame_row_tight() {
+  local t="$1";
+  ui_print "+ $t+";
+};
+# kernel.string = "<имя> for <устройство>" — в рамку целиком не влезает,
+# поэтому строка делится на две: имя и устройство.
 KERNEL_NAME="${KERNEL_STRING%% for *}";
 KERNEL_DEVICE="for ${KERNEL_STRING##* for }";
 ui_print "$(frame_rule)";
 frame_row "$KERNEL_NAME";
 frame_row "$KERNEL_DEVICE";
-frame_row "Support version: A15,A16,A17";
-frame_row "Android 14: not tested";
+frame_row_tight "Support version: A15,A16,A17 (14nottested)";
 frame_row "Rom type support: AOSP only";
 frame_row "By @daniSng";
 frame_row "";
