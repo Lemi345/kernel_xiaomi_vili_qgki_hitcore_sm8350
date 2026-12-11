@@ -103,15 +103,14 @@ dump_boot;
 # стоковым рамдиском A17) => ставим его ВСЕГДА, независимо от того, что лежало
 # в boot: так рекавери-рамдиск точно не останется, а результат одинаков.
 # На A15/A16 (SDK < 37) подменять нечем (там полный рамдиск 48.7 МБ) =>
-# только предупреждение, если в boot найден рекавери-рамдиск.
+# установка идёт как раньше, без подмены и без предупреждений (старая,
+# привычная схема установки на старых ROM).
 SDK_V=$(android_sdk);
 REL_V=$(android_release);
 RAMDISK_GKI=0;
 if [ -n "$SDK_V" ] && [ "$SDK_V" -ge 37 ] 2>/dev/null && [ -f "$AKHOME/ramdisk-a17.cpio.gz" ]; then
   replace_ramdisk_with_gki;
   RAMDISK_GKI=1;
-elif is_recovery_ramdisk "$RAMDISK"; then
-  ui_print " " "WARNING: boot contains a recovery ramdisk, keeping the device ramdisk";
 fi;
 
 write_boot;
@@ -142,6 +141,12 @@ if [ "$RAMDISK_GKI" == 1 ]; then
     ui_print "Android $REL_V (SDK $SDK_V): generic GKI ramdisk applied";
   else
     ui_print "Android SDK $SDK_V: generic GKI ramdisk applied";
+  fi;
+else
+  if [ -n "$REL_V" ]; then
+    ui_print "Android $REL_V (SDK $SDK_V): standard ROM ramdisk used";
+  else
+    ui_print "Standard ROM ramdisk used";
   fi;
 fi;
 print_block vendor_boot;
