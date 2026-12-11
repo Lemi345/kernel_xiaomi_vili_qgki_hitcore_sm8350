@@ -622,15 +622,20 @@ if [ -f banner ]; then
 fi;
 
 KERNEL_STRING="$(file_getprop anykernel.sh kernel.string)";
-# v52-NSFK: шапка установки — обычный текст, БЕЗ ASCII-рамки.
-# Причина: окно вывода TWRP/OrangeFox рисует текст ПРОПОРЦИОНАЛЬНЫМ шрифтом,
-# поэтому боковые "+" рамки не выравниваются, а отступы внутри выглядят как
-# двойные пробелы. Текстовые строки читаются одинаково в любом шрифте.
+# v52-NSFK: шапка установки — блок текста с ГОРИЗОНТАЛЬНЫМИ линиями.
+# Почему не ASCII-рамка с боковыми "+": окно вывода TWRP/OrangeFox рисует
+# текст ПРОПОРЦИОНАЛЬНЫМ шрифтом (не моноширинным), поэтому вертикальные
+# стороны рамки встают на разные X, и прямоугольник рассыпается (а отступы
+# внутри выглядят как двойные пробелы). Горизонтальные линии выравнивать
+# не с чем — они читаются одинаково в любом шрифте.
+FRAME_RULE="=======================================================================";
+ui_print "$FRAME_RULE";
 ui_print "$KERNEL_STRING";
 ui_print "Support version: A15,A16,A17 (14, not tested)";
 ui_print "Rom type support: AOSP only";
 ui_print "By @daniSng";
 ui_print "AnyKernel3 by osm0sis @ xda-developers";
+ui_print "$FRAME_RULE";
 if [ -f version ]; then
   ui_print " ";
   ui_printfile version;
