@@ -622,25 +622,15 @@ if [ -f banner ]; then
 fi;
 
 KERNEL_STRING="$(file_getprop anykernel.sh kernel.string)";
-# v52-NSFK: шапка установки — единый блок в рамке, чтобы лог не расползался
-FRAME_W=70;                 # ширина рамки (символов внутри)
-FRAME_IND=0;                # отступ слева (0 = рамка от левого края)
-FRAME_LINE="$(printf '%*s' $FRAME_IND '')+$(printf '%*s' $FRAME_W '' | tr ' ' '=')+";
-frame_row() {
-  local t="$1" rp inner;
-  inner=$((FRAME_W - 2));
-  rp=$((inner - ${#t}));
-  ui_print "$(printf '%*s' $FRAME_IND '')+ $t$(printf '%*s' $rp '') +";
-};
-ui_print "$FRAME_LINE";
-frame_row "$KERNEL_STRING";
-frame_row "";
-frame_row "Support version: A15,A16,A17 (14, not tested)";
-frame_row "Rom type support: AOSP only";
-frame_row "By @daniSng";
-frame_row "";
-frame_row "AnyKernel3 by osm0sis @ xda-developers";
-ui_print "$FRAME_LINE";
+# v52-NSFK: шапка установки — обычный текст, БЕЗ ASCII-рамки.
+# Причина: окно вывода TWRP/OrangeFox рисует текст ПРОПОРЦИОНАЛЬНЫМ шрифтом,
+# поэтому боковые "+" рамки не выравниваются, а отступы внутри выглядят как
+# двойные пробелы. Текстовые строки читаются одинаково в любом шрифте.
+ui_print "$KERNEL_STRING";
+ui_print "Support version: A15,A16,A17 (14, not tested)";
+ui_print "Rom type support: AOSP only";
+ui_print "By @daniSng";
+ui_print "AnyKernel3 by osm0sis @ xda-developers";
 if [ -f version ]; then
   ui_print " ";
   ui_printfile version;
