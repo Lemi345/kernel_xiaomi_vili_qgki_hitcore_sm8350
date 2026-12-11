@@ -645,6 +645,7 @@ frame_row "$KERNEL_STRING";
 frame_row "Support version: A15,A16,A17 (14, not tested)";
 frame_row "Rom type support: AOSP only";
 frame_row "By @daniSng";
+frame_row "";
 frame_row "AnyKernel3 by osm0sis @ xda-developers";
 ui_print "$(frame_rule)";
 if [ -f version ]; then
