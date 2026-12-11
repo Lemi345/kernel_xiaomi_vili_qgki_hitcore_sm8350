@@ -668,6 +668,9 @@ frame_row "By @daniSng";
 frame_row "";
 frame_row "AnyKernel3 by osm0sis @ xda-developers";
 ui_print "$(frame_rule)";
+# v52-NSFK: пустая строка между рамкой и "Checking device..." — отступ
+# от блока проверки устройства.
+ui_print " ";
 if [ -f version ]; then
   ui_print " ";
   ui_printfile version;
