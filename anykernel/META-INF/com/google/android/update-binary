@@ -622,19 +622,20 @@ if [ -f banner ]; then
 fi;
 
 KERNEL_STRING="$(file_getprop anykernel.sh kernel.string)";
-# v52-NSFK: шапка установки — блок текста с ГОРИЗОНТАЛЬНЫМИ линиями.
-# Почему не ASCII-рамка с боковыми "+": окно вывода TWRP/OrangeFox рисует
-# текст ПРОПОРЦИОНАЛЬНЫМ шрифтом (не моноширинным), поэтому вертикальные
-# стороны рамки встают на разные X, и прямоугольник рассыпается (а отступы
-# внутри выглядят как двойные пробелы). Горизонтальные линии выравнивать
-# не с чем — они читаются одинаково в любом шрифте.
-FRAME_RULE="=======================================================================";
+# v52-NSFK: шапка установки — рамка из "+" в длину текста.
+# Каждая строка обрамлена плюсиками по краям, т.е. длина строки равна длине
+# её текста. Выравнивать боковые стороны по X НЕ НУЖНО: окно вывода
+# TWRP/OrangeFox рисует текст ПРОПОРЦИОНАЛЬНЫМ шрифтом, и рамка с боковыми
+# "+" на всю ширину там рассыпается (а отступы внутри выглядят как двойные
+# пробелы). Верхняя и нижняя линии — фиксированной ширины, они прямые
+# в любом шрифте.
+FRAME_RULE="+==========================================================================+";
 ui_print "$FRAME_RULE";
-ui_print "$KERNEL_STRING";
-ui_print "Support version: A15,A16,A17 (14, not tested)";
-ui_print "Rom type support: AOSP only";
-ui_print "By @daniSng";
-ui_print "AnyKernel3 by osm0sis @ xda-developers";
+ui_print "+ $KERNEL_STRING +";
+ui_print "+ Support version: A15,A16,A17 (14, not tested) +";
+ui_print "+ Rom type support: AOSP only +";
+ui_print "+ By @daniSng +";
+ui_print "+ AnyKernel3 by osm0sis @ xda-developers +";
 ui_print "$FRAME_RULE";
 if [ -f version ]; then
   ui_print " ";
