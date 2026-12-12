@@ -39,6 +39,25 @@ Variants: `-ksu-susfs` (root on), `-noroot` (root off). See [BUILD.md](BUILD.md)
 6. **Reboot system**.
 7. If the phone doesn't boot: go back to recovery and restore your backup.
 
+## Contributors
+This project is the work of several people and projects. The table below lists who contributed what — the order reflects the size of the contribution, not any ranking.
+
+| Contributor | Contribution |
+|---|---|
+| **@daniSng** (Dani, GitHub [Lemi345](https://github.com/Lemi345)) | Project owner and maintainer. Kernel configuration and the inlining of the 35 optional DVB/hardware modules, the AnyKernel3 installer and its A17 rework (fix01–fix04), release engineering, packaging and signing of the flashable archives, and the A17 bootloop investigation (recovery-ramdisk detection, byte-exact ramdisk handling, `vendor_boot`/DTB restore, verified writes with rollback). |
+| [Hitomatito](https://github.com/Hitomatito) | Original base of this fork (`Hitomatito/vili-hitcore`), from which the whole tree and the packaging layout originate. |
+| [swiitchOFF](https://xdaforums.com/t/custom-kernel-standalone-and-flashable-kernel-for-xiaomi-11t-pro-vili-aosp-only.4764598/) | QGKI/Titanic kernel line for vili and the reference packaging model for the QGKI AnyKernel3 archives. |
+| [xiaomi-lisa-devs](https://github.com/xiaomi-lisa-devs/android_kernel_qcom_sm8350) | Upstream device kernel (5.4.302) — the tree this project is based on. |
+| [LineageOS](https://github.com/LineageOS/android_kernel_qcom_sm8350) | Upstream kernel sources and the long-term maintenance of the SM8350 platform. |
+| [Spanish-or-Vanish](https://github.com/Spanish-or-Vanish/kernel_xiaomi_sm8350) | Fork whose changes were analysed and partially adopted. |
+| [Qualcomm Technologies](https://www.qualcomm.com/) | Original SM8350/Lahaina platform code, drivers and toolchains. |
+| [KernelSU-Next](https://github.com/KernelSU-Next/KernelSU-Next) | Root solution (legacy-susfs-v2 branch), syscall-table hook implementation. |
+| [sidex15](https://github.com/sidex15/susfs4ksu-module) | SUSFS kernel/userspace modules. |
+| [osm0sis](https://github.com/osm0sis/AnyKernel3) | AnyKernel3 installer template (the base of the installer in `anykernel/`). |
+| **MiniMax-M3.1-Flash** (AI) | Active help with the analysis, the code and the bug fixes — used openly, see the note in [Credits](#credits). |
+
+Everyone listed above is thanked for the work they did; the credit in this file is the only thing we ask for.
+
 ## Credits
 The base of this project was laid down with the repository [Hitomatito/vili-hitcore](https://github.com/Hitomatito/vili-hitcore) (the repository was deleted / made private by its author), followed by analysis of these repositories:
 - [xiaomi-lisa-devs/android_kernel_qcom_sm8350](https://github.com/xiaomi-lisa-devs/android_kernel_qcom_sm8350) (a fork of LineageOS/android_kernel_qcom_sm8350)

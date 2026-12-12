@@ -1,3 +1,18 @@
 HitCore vili kernel team
 Based on xiaomi-lisa-devs/android_kernel_qcom_sm8350 (5.4.302)
 KernelSU-Next (legacy-susfs-v2), SUSFS 2.3.0, AnyKernel3
+
+Maintainer:
+  @daniSng (Dani, github.com/Lemi345)
+
+Contributors:
+  Hitomatito            - original base of this fork (Hitomatito/vili-hitcore)
+  swiitchOFF            - QGKI/Titanic kernel line for vili, packaging model
+  xiaomi-lisa-devs      - upstream device kernel (5.4.302)
+  LineageOS             - upstream kernel sources, SM8350 maintenance
+  Spanish-or-Vanish     - fork analysed, parts adopted
+  Qualcomm Technologies - original SM8350/Lahaina platform code
+  KernelSU-Next team    - root solution (legacy-susfs-v2)
+  sidex15               - SUSFS kernel/userspace modules
+  osm0sis               - AnyKernel3 installer template
+  MiniMax-M3.1-Flash    - AI assistance with analysis, code and fixes
