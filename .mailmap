@@ -272,7 +272,10 @@ Gustavo Padovan <padovan@profusion.mobi>
 Changbin Du <changbin.du@intel.com> <changbin.du@intel.com>
 Changbin Du <changbin.du@intel.com> <changbin.du@gmail.com>
 
-# HitCore vili kernel (QGKI-HitCore) - owner: единая identity для обоих
-# локальных псевдонимов, чтобы GitHub привязывал коммиты к аккаунту.
-Dani <Lemi345@users.noreply.github.com> <dani@localhost>
-Dani <Lemi345@users.noreply.github.com> <dani@local>
+# HitCore vili kernel (QGKI-HitCore) - owner: единая identity для всех
+# локальных псевдонимов, чтобы GitHub привязывал коммиты к аккаунту
+# Lemi345 (id 200145737). ID-формат noreply - единственная, которую GitHub
+# атрибутирует всегда.
+MrMouse345 <200145737+Lemi345@users.noreply.github.com> <dani@localhost>
+MrMouse345 <200145737+Lemi345@users.noreply.github.com> <dani@local>
+MrMouse345 <200145737+Lemi345@users.noreply.github.com> <danilmg78@gmail.com>
