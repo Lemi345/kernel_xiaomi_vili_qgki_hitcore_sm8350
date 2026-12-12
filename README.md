@@ -16,10 +16,11 @@ Root with KernelSU-Next (in the root variant) is implemented through the newer [
 Variants: `-ksu-susfs` (root on), `-noroot` (root off). See [BUILD.md](BUILD.md) to build, [changelogs_hitcore-kernel.md](changelogs_hitcore-kernel.md) for the full history of changes.
 
 ## Features
+- Android 15/16/17 support (Android 14 untested); splitboot install log in recovery
 - KernelSU-Next legacy (syscall-table hook), UAPI 5, SUSFS 2.3.0 (sus_path/sus_mount/sus_kstat/sus_map/open_redirect/spoof_uname...)
 - WLAN/camera/rmnet/etc built-in (vendor .ko compatible via MODVERSIONS suffix check)
-- A15/A17 support (A14/16 untested); splitboot install log in recovery
-- Variants: `-ksu-susfs` (root), `-noroot` (KSU/SUSFS disabled via config)
+- Linux 5.4.302 CAF base; AOSP clang, LTO + CFI (Clang) enabled
+- Upstream CAF/stable fixes are ported one by one, with the original upstream authorship preserved
 
 ## Compatibility
 - KernelSU-Next driver: `legacy-susfs-v2` (d999a2a), reports **v3.4.0-legacy-susfs-v2 (33225)**, UAPI **5**;
