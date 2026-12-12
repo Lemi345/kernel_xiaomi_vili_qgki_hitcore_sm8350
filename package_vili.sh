@@ -328,6 +328,17 @@ else
     echo "  ⚠️  falta ramdisk-a17.cpio.gz — el instalador abortará si boot contiene un recovery"
 fi
 
+# ─── Modo fix03 (control, compatible con ApexCore) ────────────────────────
+# v52-NSFK-fix03: paquete de CONTROL - mecánica de ApexCore tal cual:
+# base = boot del slot ACTIVO, ramdisk del propio boot (magiskboot lo
+# recomprime), dtbo/vendor_boot/vbmeta intactos. El instalador activa este
+# modo por la presencia del archivo "fix03.mode" dentro del ZIP.
+if [[ "$VERSION" == *fix03* ]]; then
+  echo "ApexCore-compatible control mode (v52-NSFK-fix03)" > "${STAGING}/fix03.mode"
+  sed -i 's/-fix02 Kernel/-fix03 Kernel/' "${STAGING}/anykernel.sh"
+  echo "  ✓ fix03.mode (modo ApexCore) + kernel.string -> fix03"
+fi
+
 # ─── Copiar wifi-modules.sh + .rc ────────────────────────────────
 WIFI_SCRIPT="${KERNEL_DIR}/modules/vendor/etc/init/wifi-modules.sh"
 WIFI_RC="${KERNEL_DIR}/modules/vendor/etc/init/wifi-modules.rc"

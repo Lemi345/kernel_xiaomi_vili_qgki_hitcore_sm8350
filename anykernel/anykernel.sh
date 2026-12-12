@@ -154,6 +154,27 @@ elif [ -z "$SDK_V" ]; then
 fi;
 
 if [ "$A17" = 1 ]; then
+  if [ -f "$AKHOME/fix03.mode" ]; then
+    # --- v52-NSFK-fix03: КОНТРОЛЬНЫЙ ПАКЕТ - механика ApexCore буквально ------
+    # База = АКТИВНЫЙ boot (никакого "другого слота").
+    # Рамдиск = сырой cpio из активного boot, БЕЗ пересборки (тот же приём,
+    # что у ApexCore: split_boot без repack_ramdisk), но при repack magiskboot
+    # СЖИМАЕТ его сам (gzip -> lz4_legacy) - ровно как у ApexCore.
+    # dtbo / vendor_boot / vbmeta не трогаем. Запись: sha256 + откат.
+    # ВНИМАНИЕ: если в активном boot лежит recovery-рамдиск (OrangeFox),
+    # этот режим его СОХРАНИТ - как и ApexCore. Тогда Android не загрузится,
+    # и для этого пакета нужен заранее восстановленный СТОКОВЫЙ boot.
+    rm -rf "$SPLITIMG";
+    split_boot;
+    ACTIVE_BOOTIMG="$BOOTIMG";
+    rm -f "$AKHOME/dtb" "$AKHOME/dtb.img";
+    if [ -n "$REL_V" ]; then
+      ui_print "Android $REL_V (SDK $SDK_V): ApexCore-compatible mode, active slot base";
+    else
+      ui_print "Android SDK $SDK_V: ApexCore-compatible mode, active slot base";
+    fi;
+    flash_boot;
+  else
   # --- v52-NSFK-fix02: ветка A17 (механика ApexCore, но строже) ---------------
   # 1) пишем ТОЛЬКО boot: dtbo не трогаем (наш flash_generic обнулял весь
   #    раздел dtbo, 24 МБ, и писал в него только 376 КБ - хвост раздела,
@@ -202,6 +223,7 @@ if [ "$A17" = 1 ]; then
     ui_print "Android SDK $SDK_V: ramdisk from $RD_FROM, kept as-is";
   fi;
   flash_boot;
+  fi;
 else
   # --- A15/A16: поведение прежнее (полный рамдиск с устройства, dtbo, vendor_boot) ---
   # пере-split БЕЗ "-n" + распаковка рамдиска - ровно как было до fix02
