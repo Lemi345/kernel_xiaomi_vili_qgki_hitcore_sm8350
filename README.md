@@ -45,7 +45,7 @@ This project is the work of several people and projects. The table below lists w
 | Contributor | Contribution |
 |---|---|
 | **@daniSng** (Dani, GitHub [Lemi345](https://github.com/Lemi345)) | Project owner and maintainer. Kernel configuration and the inlining of the 35 optional DVB/hardware modules, the AnyKernel3 installer and its A17 rework (fix01–fix04), release engineering, packaging and signing of the flashable archives, and the A17 bootloop investigation (recovery-ramdisk detection, byte-exact ramdisk handling, `vendor_boot`/DTB restore, verified writes with rollback). |
-| [Hitomatito](https://github.com/Hitomatito) | Original base of this fork (`Hitomatito/vili-hitcore`), from which the whole tree and the packaging layout originate. |
+| [Hitomatito](https://github.com/Hitomatito) | Original base of this fork (`Hitomatito/vili-hitcore`) — the whole tree, the build scripts and the packaging layout originate from it. His repository was deleted / made private by its author, so the credit is kept here: his original work and his 21 commits are preserved verbatim in this history, and he is listed as a co-author of the project. |
 | [swiitchOFF](https://xdaforums.com/t/custom-kernel-standalone-and-flashable-kernel-for-xiaomi-11t-pro-vili-aosp-only.4764598/) | QGKI/Titanic kernel line for vili and the reference packaging model for the QGKI AnyKernel3 archives. |
 | [xiaomi-lisa-devs](https://github.com/xiaomi-lisa-devs/android_kernel_qcom_sm8350) | Upstream device kernel (5.4.302) — the tree this project is based on. |
 | [LineageOS](https://github.com/LineageOS/android_kernel_qcom_sm8350) | Upstream kernel sources and the long-term maintenance of the SM8350 platform. |
