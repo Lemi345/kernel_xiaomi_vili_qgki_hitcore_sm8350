@@ -4,7 +4,7 @@
 ### AnyKernel setup
 # global properties
 properties() { '
-kernel.string=QGKI-HitCore-v52-NSFK-fix01 Kernel for Xiaomi 11T Pro (vili)
+kernel.string=QGKI-HitCore-v52-NSFK-fix02 Kernel for Xiaomi 11T Pro (vili)
 do.devicecheck=1
 do.modules=1
 do.systemless=0
@@ -48,20 +48,60 @@ is_recovery_ramdisk() {
   return 1;
 }
 
-# replace_ramdisk_with_gki — подменить рамдиск на generic GKI из ZIP
-# (используется только на A17, где структура boot известна и одинакова)
-replace_ramdisk_with_gki() {
-  local bb="$AKHOME/tools/busybox";
-  [ -x "$bb" ] || bb=busybox;
-  rm -rf "$RAMDISK"/* "$RAMDISK"/.[!.]* 2>/dev/null;
-  "$bb" gunzip -dc "$AKHOME/ramdisk-a17.cpio.gz" > "$AKHOME/ramdisk-a17.cpio" \
-    || abort "Failed to decompress bundled ramdisk. Aborting...";
-  (cd "$RAMDISK" && "$bb" cpio -d -F "$AKHOME/ramdisk-a17.cpio" -i) \
-    || abort "Failed to unpack bundled ramdisk. Aborting...";
-  # маркер сжатия -> gzip (стоковый A17 boot несёт gzip), чтобы repack_ramdisk
-  # упаковал рамдиск тем же способом, что и сток
-  rm -f "$SPLITIMG"/ramdisk.cpio.*;
-  cp -f "$AKHOME/ramdisk-a17.cpio.gz" "$SPLITIMG/ramdisk.cpio.gz";
+# v52-NSFK-fix02: проверка по СЖАТОМУ файлу рамдиска.
+# "magiskboot cpio" требует настоящий (raw) cpio, поэтому сначала распаковываем
+# во временный файл и проверяем маркеры recovery (OrangeFox/TWRP).
+is_recovery_ramdisk_compressed() {
+  local src="$1" tmp="$AKHOME/rdcheck.cpio" m;
+  [ -f "$src" ] || return 1;
+  magiskboot decompress "$src" "$tmp" >/dev/null 2>&1 || { rm -f "$tmp"; return 1; };
+  for m in default.prop twrp_ramdisk-timestamp system/bin/recovery sbin/recovery init.recovery.rc res/images; do
+    if magiskboot cpio "$tmp" "exists $m" >/dev/null 2>&1; then
+      rm -f "$tmp";
+      return 0;
+    fi;
+  done;
+  rm -f "$tmp";
+  return 1;
+}
+
+# v52-NSFK-fix02: база установки = boot ДРУГОГО слота.
+# Механика ApexCore: если в активном boot лежит recovery-рамдиск, то берём
+# родной образ boot другого слота (там системный рамдиск этой же сборки) и
+# меняем в нём ТОЛЬКО ядро. Так в новый boot попадает device-native
+# generic GKI рамдиск и device-native шапка (OS_PATCH_LEVEL), а не рамдиск
+# из нашего ZIP (сборка 2026-11 на устройстве 2026-12).
+use_other_slot_base() {
+  local other ob act_patch other_patch;
+  case "$SLOT" in
+    _a) other=_b;;
+    _b) other=_a;;
+    *) return 1;;
+  esac;
+  ob="";
+  for p in /dev/block/by-name /dev/block/bootdevice/by-name /dev/block/mapper; do
+    [ -b "$p/boot$other" ] && { ob="$p/boot$other"; break; }
+  done;
+  [ -n "$ob" ] || return 1;
+  dd if="$ob" of="$AKHOME/other-boot.img" bs=1048576 2>/dev/null || return 1;
+  rm -rf "$AKHOME/other_img"; mkdir -p "$AKHOME/other_img";
+  # -n: рамдиск остаётся сжатым (байт-в-байт), пересборка исключена
+  (cd "$AKHOME/other_img" && magiskboot unpack -n -h "$AKHOME/other-boot.img" 2>&1 | tee infotmp >&2) || return 1;
+  [ -f "$AKHOME/other_img/ramdisk.cpio" ] || return 1;
+  # рамдиск другого слота должен быть системным, а не recovery
+  is_recovery_ramdisk_compressed "$AKHOME/other_img/ramdisk.cpio" && return 1;
+  # та же сборка? иначе рамдиск другого слота нам не подходит
+  act_patch=$(sed -n 's;^OS_PATCH_LEVEL *\[\(.*\)\];\1;p' "$SPLITIMG/infotmp" 2>/dev/null | head -1);
+  other_patch=$(sed -n 's;^OS_PATCH_LEVEL *\[\(.*\)\];\1;p' "$AKHOME/other_img/infotmp" 2>/dev/null | head -1);
+  if [ -n "$act_patch" ] && [ -n "$other_patch" ] && [ "$act_patch" != "$other_patch" ]; then
+    return 1;
+  fi;
+  # принимаем образ другого слота за базу для repack
+  BOOTIMG="$AKHOME/other-boot.img";
+  rm -rf "$SPLITIMG"; mkdir -p "$SPLITIMG";
+  cp -f "$AKHOME/other_img"/* "$SPLITIMG"/ 2>/dev/null;
+  [ -f "$SPLITIMG/ramdisk.cpio" ] || return 1;
+  return 0;
 }
 
 ### AnyKernel install
@@ -92,72 +132,105 @@ print_block() {
 $AKHOME/tools/busybox mount -o rw,remount /system 2>/dev/null;
 
 print_block boot;
-dump_boot;
 
-# --- формат рамдиска: сохраняем исходный -------------------------------------
-# magiskboot сам пережимает рамдиск в lz4_legacy, а стоковый A17 несёт gzip.
-# v52-NSFK: RAMDISK_FMT менялся (gzip -> lz4_legacy) - лишняя переменная в
-# диагностике бутлупа. Берём исходный сжатый рамдиск из образа и подсказываем
-# AK3 тот же формат (метка .gz нормализуется в gzip в tools/ak3-core.sh).
-RAMDISK_FMT_OLD="";
-RD_TMP="$AKHOME/rdinfo";
-rm -rf "$RD_TMP"; mkdir -p "$RD_TMP";
-RAMDISK_FMT_OLD=$(cd "$RD_TMP" && magiskboot unpack -n -h "$BOOTIMG" 2>&1 | sed -n 's;^RAMDISK_FMT *\[\(.*\)\];\1;p');
-case "$RAMDISK_FMT_OLD" in
-  gzip) RD_EXT=gz;;
-  lz4_legacy) RD_EXT=lz4_legacy;;
-  lz4) RD_EXT=lz4;;
-  xz) RD_EXT=xz;;
-  lzma) RD_EXT=lzma;;
-  bzip2) RD_EXT=bz2;;
-  *) RD_EXT="";;
-esac;
-if [ -n "$RD_EXT" ] && [ -f "$RD_TMP/ramdisk.cpio" ]; then
-  rm -f "$SPLITIMG"/ramdisk.cpio.*;
-  cp -f "$RD_TMP/ramdisk.cpio" "$SPLITIMG/ramdisk.cpio.$RD_EXT";
-fi;
-rm -rf "$RD_TMP";
+# v52-NSFK-fix02: первый split делаем с "-n" (рамдиск НЕ распаковывается,
+# остаётся сжатым). Он нужен для заголовка (OS_VERSION/OS_PATCH_LEVEL) и
+# для ветки A17. Для A15/A16 ниже вызывается прежний dump_boot - поведение
+# этих версий не меняется вообще.
+RAMDISK_PRESERVE=1;
+split_boot;
+unset RAMDISK_PRESERVE;
 
-# --- v52-NSFK: рамдиск и разделы по версии Android -----------------------------
-# Установщик берёт рамдиск С УСТРОЙСТВА (в ZIP своего рамдиска раньше не было).
-# Если в boot лежит TWRP/OrangeFox-образ, в новый boot попадёт recovery-рамдиск
-# => бутлуп любого кастомного ядра (стоковое ядро с TWRP-рамдиском стартует,
-# наше — нет).
-# На A17 (SDK >= 37):
-#   - родной (не-recovery) рамдиск ОСТАВЛЯЕМ КАК ЕСТЬ. В v52 он безусловно
-#     подменялся на generic GKI, из-за чего init-цепочка устройства терялась
-#     и A17 уходил в бутлуп на логотипе Xiaomi;
-#   - если в boot recovery-рамдиск (TWRP/OFOX) - подставляем generic GKI из ZIP
-#     (побайтово совпадает со стоковым рамдиском A17), иначе бутлуп гарантирован;
-#   - vendor_boot НЕ патчим: в A17 dtb лежит в vendor_boot, vendor-рамдиски не
-#     трогаем (в v52 это давало 'cp: can't stat ramdisk-new.cpio' и пережатие
-#     vendor-рамдисков + подмену DTB).
-# На A15/A16 (SDK < 37) всё как раньше: полный рамдиск берём с устройства,
-# vendor_boot патчится (dtb), подменять рамдиск нечем.
+# --- версия Android ------------------------------------------------------------
 SDK_V=$(android_sdk);
 REL_V=$(android_release);
-RAMDISK_GKI=0;
+OSV=$(sed -n 's;^OS_VERSION *\[\(.*\)\];\1;p' "$SPLITIMG/infotmp" 2>/dev/null | head -1);
 A17=0;
 if [ -n "$SDK_V" ] && [ "$SDK_V" -ge 37 ] 2>/dev/null; then
   A17=1;
-  if [ -f "$AKHOME/ramdisk-a17.cpio.gz" ] && is_recovery_ramdisk "$RAMDISK"; then
-    replace_ramdisk_with_gki;
-    RAMDISK_GKI=1;
-  fi;
-  if [ -n "$REL_V" ]; then
-    if [ "$RAMDISK_GKI" == 1 ]; then
-      ui_print "Android $REL_V (SDK $SDK_V): recovery ramdisk replaced with generic GKI ramdisk";
-    else
-      ui_print "Android $REL_V (SDK $SDK_V): native ramdisk kept";
-    fi;
-  else
-    ui_print "Android SDK $SDK_V: native ramdisk kept";
-  fi;
+elif [ -z "$SDK_V" ]; then
+  # страховка: /system/build.prop недоступен - определяем A17 по шапке boot
+  case "$OSV" in 17.*) A17=1;; esac;
 fi;
 
-write_boot;
+if [ "$A17" = 1 ]; then
+  # --- v52-NSFK-fix02: ветка A17 (механика ApexCore, но строже) ---------------
+  # 1) пишем ТОЛЬКО boot: dtbo не трогаем (наш flash_generic обнулял весь
+  #    раздел dtbo, 24 МБ, и писал в него только 376 КБ - хвост раздела,
+  #    где может лежать AVB-футер, уничтожался), vendor_boot не трогаем,
+  #    vbmeta не трогаем.
+  # 2) если в активном boot recovery-рамдиск (так у тестера: OrangeFox),
+  #    базой берём boot ДРУГОГО слота: там системный рамдиск этой же сборки.
+  # 3) рамдиск НЕ пересобираем и НЕ пережимаем: готовый СЖАТЫЙ файл
+  #    подставляется в boot как есть ("magiskboot repack" вставляет уже
+  #    сжатый ramdisk.cpio байт-в-байт - проверено для gzip и lz4_legacy).
+  # 4) если другого слота нет/там тоже recovery/другая сборка - fallback на
+  #    приложенный generic GKI рамдиск (с предупреждением).
+  RECOVERY_RD=0;
+  is_recovery_ramdisk_compressed "$SPLITIMG/ramdisk.cpio" && RECOVERY_RD=1;
+  RD_SRC="";
+  RD_FROM="";
+  if [ "$RECOVERY_RD" = 1 ]; then
+    if use_other_slot_base; then
+      RD_SRC="$SPLITIMG/ramdisk.cpio";
+      RD_FROM="other slot";
+    else
+      RD_SRC="$AKHOME/ramdisk-a17.cpio.gz";
+      RD_FROM="bundled";
+      ui_print " " "Warning: native ramdisk not found, using bundled ramdisk.";
+    fi;
+  else
+    RD_SRC="$SPLITIMG/ramdisk.cpio";
+    RD_FROM="device";
+  fi;
+  [ -f "$RD_SRC" ] || abort "Ramdisk source not found. Aborting...";
+  # рамдиск в SPLITIMG кладём как есть (сжатый), пересборки cpio не будет
+  cp -f "$RD_SRC" "$AKHOME/rd-src.bin" ||
+    abort "Failed to stage ramdisk. Aborting...";
+  rm -f "$SPLITIMG"/ramdisk.cpio*;
+  cp -f "$AKHOME/rd-src.bin" "$SPLITIMG/ramdisk.cpio" ||
+    abort "Failed to stage ramdisk. Aborting...";
+  # на A17 DTB живёт в vendor_boot, в boot его быть не должно
+  rm -f "$AKHOME/dtb" "$AKHOME/dtb.img";
+  # magisk-check на сжатом рамдиске невозможен ("cpio" -> invalid cpio magic)
+  NO_MAGISK_CHECK=1;
+  # дамп активного раздела ДО установки - он же бэкап для отката (write_verified_partition)
+  ACTIVE_BOOTIMG="$BOOTIMG";
+  if [ -n "$REL_V" ]; then
+    ui_print "Android $REL_V (SDK $SDK_V): ramdisk from $RD_FROM, kept as-is";
+  else
+    ui_print "Android SDK $SDK_V: ramdisk from $RD_FROM, kept as-is";
+  fi;
+  flash_boot;
+else
+  # --- A15/A16: поведение прежнее (полный рамдиск с устройства, dtbo, vendor_boot) ---
+  # пере-split БЕЗ "-n" + распаковка рамдиска - ровно как было до fix02
+  rm -rf "$SPLITIMG";
+  dump_boot;
+  # дамп активного раздела ДО установки - он же бэкап для отката (write_verified_partition)
+  ACTIVE_BOOTIMG="$BOOTIMG";
+  RAMDISK_FMT_OLD="";
+  RD_TMP="$AKHOME/rdinfo";
+  rm -rf "$RD_TMP"; mkdir -p "$RD_TMP";
+  RAMDISK_FMT_OLD=$(cd "$RD_TMP" && magiskboot unpack -n -h "$BOOTIMG" 2>&1 | sed -n 's;^RAMDISK_FMT *\[\(.*\)\];\1;p');
+  case "$RAMDISK_FMT_OLD" in
+    gzip) RD_EXT=gz;;
+    lz4_legacy) RD_EXT=lz4_legacy;;
+    lz4) RD_EXT=lz4;;
+    xz) RD_EXT=xz;;
+    lzma) RD_EXT=lzma;;
+    bzip2) RD_EXT=bz2;;
+    *) RD_EXT="";;
+  esac;
+  if [ -n "$RD_EXT" ] && [ -f "$RD_TMP/ramdisk.cpio" ]; then
+    rm -f "$SPLITIMG"/ramdisk.cpio.*;
+    cp -f "$RD_TMP/ramdisk.cpio" "$SPLITIMG/ramdisk.cpio.$RD_EXT";
+  fi;
+  rm -rf "$RD_TMP";
 
-print_block dtbo;
+  write_boot;
+  print_block dtbo;
+fi;
 
 if [ "$A17" != 1 ]; then
 ## vendor_boot files attributes
@@ -186,6 +259,8 @@ else
 fi;
 print_block vendor_boot;
 split_boot;
+# тут $BOOTIMG - дамп vendor_boot, он и есть бэкап для отката
+ACTIVE_BOOTIMG="";
 flash_boot;
 fi;
 
