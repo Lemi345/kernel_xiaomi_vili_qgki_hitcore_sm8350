@@ -4,11 +4,14 @@
 
 QGKI-HitCore is a custom kernel based on Linux 5.4.302, built first and foremost for an everyday, universal and stable user experience. Two variants are offered: one with root support through the KernelSU-Next manager and the SUSFS module, and one without any root integration or SUSFS patches.
 
-The kernel is structured around inlining all critical (and not so critical, but still important) drivers directly into the kernel — display, Wi-Fi, audio, camera and so on. This makes the system independent of any AOSP firmware modifications, because the few components that stay external are shipped as regular kernel modules in the `/vendor/lib/modules/` folder. Only genuinely optional components remain external — the TV/DVB tuners (35 modules, for optional USB DVB adapters) and `mmhardware_others.ko` (auxiliary multimedia hardware detection).
+**Drivers.**  
+Display, Wi-Fi, audio, camera and the rest of the drivers are compiled directly into the kernel, so the system does not depend on any external module in `/vendor/lib/modules` — the build ships no `.ko` files at all, not even the optional TV/DVB tuners (35 modules) and `mmhardware_others` (built-in since v52).
 
-The kernel is fully (well, almost fully) synchronized with the latest upstream fixes and patches for vili.
+**Upstream sync.**  
+The kernel is fully (well, almost fully) synchronized with the latest fixes and patches for vili.
 
-Root integration with KernelSU-Next (in the root variant) is implemented through the newer **syscall-table hook** method: the kernel's syscall table entries are patched directly instead of relying on kprobes or manual hooks. Only four syscalls are involved (`execve`, `execveat`, `faccessat`, `newfstatat`), every patched entry is read back and rolled back if the table does not contain the expected handler, and the original handlers are restored on unload — so a failed patch is never counted as an installed hook.
+**Root integration.**  
+Root with KernelSU-Next (in the root variant) is implemented through the newer [**syscall-table hook**](https://github.com/KernelSU-Next/KernelSU-Next/pull/1462) method: the kernel's syscall table entries are patched directly instead of relying on kprobes or manual hooks. Only four syscalls are involved (`execve`, `execveat`, `faccessat`, `newfstatat`); every patched entry is read back and rolled back if the table does not contain the expected handler, and the original handlers are restored on unload — so a failed patch is never counted as an installed hook.
 
 Variants: `-ksu-susfs` (root on), `-noroot` (root off). See [BUILD.md](BUILD.md) to build, [changelogs_hitcore-kernel.md](changelogs_hitcore-kernel.md) for the full history of changes.
 
