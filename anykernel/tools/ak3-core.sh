@@ -257,6 +257,16 @@ repack_ramdisk() {
     lz4-l) comp=lz4_legacy;;
     *) comp=$RAMDISK_COMPRESSION;;
   esac;
+  # magiskboot знает только форматы: gzip zopfli xz lzma bzip2 lz4 lz4_legacy lz4_lg.
+  # Расширение ".gz" (именно так magiskboot называет gzip-файл) форматом НЕ является:
+  # без этой нормализации 'magiskboot compress=gz' падает, AK3 это молча проглатывает
+  # и пишет boot с несжатым/чужим рамдиском (v52-NSFK: RAMDISK_SZ 48919048 -> 1550355).
+  case $comp in
+    gz) comp=gzip;;
+    bz2) comp=bzip2;;
+    lzo) comp=lzop;;
+    lz4-l) comp=lz4_legacy;;
+  esac;
 
   if [ -f $SPLITIMG/ramdisk.cpio ]; then
     if [ -f "$BIN/mkbootfs" ]; then
@@ -289,12 +299,17 @@ repack_ramdisk() {
   [ "$magisk_patched" == 1 ] && magiskboot cpio ramdisk-new.cpio "extract .backup/.magisk $SPLITIMG/.magisk";
   if [ "$comp" ]; then
     for cpio in *-new.cpio; do
+      [ -f "$cpio" ] || continue;
       magiskboot compress=$comp $cpio;
-      if [ $? != 0 ] && $comp --help 2>/dev/null; then
-        echo "Attempting $cpio repack with busybox $comp..." >&2;
-        $comp -9c $cpio > $cpio.$comp;
-        [ $? != 0 ] && packfail=1;
-        rm -f $cpio;
+      if [ $? != 0 ]; then
+        # Сжатие не удалось. Раньше здесь был 'busybox $comp' fallback, который
+        # никогда не срабатывал ($comp --help не верно для 'gz'), поэтому ошибка
+        # проходила молча и в boot попадал не тот рамдиск. Теперь -> packfail -> abort.
+        echo "Failed to compress $cpio with format $comp" >&2;
+        packfail=1;
+      else
+        # оставляем только сжатый вариант, чтобы flash_boot не взял несжатый cpio
+        [ "$(ls $cpio.* 2>/dev/null)" ] && rm -f $cpio;
       fi;
     done;
   fi;
