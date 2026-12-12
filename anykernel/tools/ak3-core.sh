@@ -12,6 +12,39 @@ RAMDISK=$AKHOME/ramdisk;
 SPLITIMG=$AKHOME/split_img;
 VENDORRD=$AKHOME/vendor_ramdisk;
 
+### v52-NSFK: verified partition write with rollback (механика ApexCore)
+# write_verified_partition <block> <image> <backup> <label>
+# Пишет образ, сверяет sha256 раздела с sha256 образа и при несовпадении
+# восстанавливает исходное содержимое из бэкапа. Раньше здесь был
+# "dd if=/dev/zero of=$BLOCK" + "dd if=boot-new.img of=$BLOCK": при обрыве
+# записи раздел оставался обнулённым -> гарантированный бутлуп без причины.
+write_verified_partition() {
+  local block=$1 image=$2 backup=$3 label=$4 size expected original actual;
+  [ -b "$block" ] || return 1;
+  size=$(blockdev --getsize64 "$block") || return 1;
+  [ "$(wc -c < "$backup")" -eq "$size" ] &&
+    [ "$(wc -c < "$image")" -le "$size" ] || return 1;
+  # готовим полный образ ДО касания блочного устройства
+  truncate -s "$size" "$image" || return 1;
+  expected=$(sha256sum "$image") || return 1;
+  original=$(sha256sum "$backup") || return 1;
+  blockdev --setrw "$block" 2>/dev/null || return 1;
+  if cat "$image" > "$block" && sync; then
+    actual=$(sha256sum "$block");
+    [ "${actual%% *}" = "${expected%% *}" ] && return 0;
+  fi;
+  ui_print " " "Warning: $label write verification failed. Restoring the original $label image.";
+  if cat "$backup" > "$block" && sync; then
+    actual=$(sha256sum "$block");
+    if [ "${actual%% *}" = "${original%% *}" ]; then
+      ui_print " " "Original $label image restored and verified.";
+      return 1;
+    fi;
+  fi;
+  ui_print " " "$label restore failed. The original image is at $backup.";
+  return 1;
+}
+
 ### output/testing functions:
 # ui_print "<text>" [...]
 ui_print() {
@@ -129,7 +162,15 @@ split_boot() {
   elif [ -f "$BIN/rkcrc" ]; then
     dd bs=4096 skip=8 iflag=skip_bytes conv=notrunc if=$BOOTIMG of=ramdisk.cpio.gz;
   else
-    (set -o pipefail; magiskboot unpack -h $BOOTIMG 2>&1 | tee infotmp >&2);
+    # v52-NSFK-fix02: RAMDISK_PRESERVE=1 -> magiskboot не распаковывает рамдиск,
+    # ramdisk.cpio остаётся СЖАТЫМ (байт-в-байт). Это нужно на A17, где рамдиск
+    # нельзя пересобирать: "magiskboot repack" вставляет уже сжатый файл
+    # без пережатия (проверено для gzip и lz4_legacy).
+    if [ "$RAMDISK_PRESERVE" = 1 ]; then
+      (set -o pipefail; magiskboot unpack -n -h $BOOTIMG 2>&1 | tee infotmp >&2);
+    else
+      (set -o pipefail; magiskboot unpack -h $BOOTIMG 2>&1 | tee infotmp >&2);
+    fi;
     case $? in
       1) splitfail=1;;
       2) touch chromeos;;
@@ -397,7 +438,10 @@ flash_boot() {
     mkbootimg --kernel $kernel --ramdisk $ramdisk --cmdline "$cmdline" --base $base --pagesize $pagesize --kernel_offset $kernel_offset --ramdisk_offset $ramdisk_offset --tags_offset "$tags_offset" $dt --output $AKHOME/boot-new.img;
   else
     [ "$kernel" ] && cp -f $kernel kernel;
-    [ "$ramdisk" ] && cp -f $ramdisk ramdisk.cpio;
+    # v52-NSFK: если рамдиск уже лежит как $SPLITIMG/ramdisk.cpio (A17, сжатый
+    # файл подставлен как есть), копировать его в самого себя нельзя - иначе
+    # в лог падает "cp: same file". Оставляем файл на месте.
+    [ "$ramdisk" ] && [ "$ramdisk" != "$SPLITIMG/ramdisk.cpio" ] && cp -f $ramdisk ramdisk.cpio;
     if [ -d vendor_ramdisk ]; then
       for i in vendor_ramdisk/*.cpio; do
         vndrname=$(basename $i .cpio);
@@ -531,19 +575,11 @@ flash_boot() {
   elif [ "$(wc -c < boot-new.img)" -gt "$(wc -c < boot.img)" ]; then
     abort "New image larger than target partition. Aborting...";
   fi;
-  blockdev --setrw $BLOCK 2>/dev/null;
-  if [ -f "$BIN/flash_erase" -a -f "$BIN/nandwrite" ]; then
-    flash_erase $BLOCK 0 0;
-    nandwrite -p $BLOCK boot-new.img;
-  elif [ "$CUSTOMDD" ]; then
-    dd if=/dev/zero of=$BLOCK $CUSTOMDD 2>/dev/null;
-    dd if=boot-new.img of=$BLOCK $CUSTOMDD;
-  else
-    cat boot-new.img /dev/zero > $BLOCK 2>/dev/null || true;
-  fi;
-  if [ $? != 0 ]; then
-    abort "Flashing image failed. Aborting...";
-  fi;
+  # v52-NSFK: запись с проверкой sha256 раздела и автоматическим откатом.
+  # Бэкап - дамп раздела ДО установки (ACTIVE_BOOTIMG); $BOOTIMG может быть
+  # базой из другого слота (см. anykernel.sh, ветка A17).
+  write_verified_partition "$BLOCK" "$AKHOME/boot-new.img" "${ACTIVE_BOOTIMG:-$BOOTIMG}" "Boot" ||
+    abort "Boot image installation failed. Aborting...";
 }
 
 # flash_generic <name>
