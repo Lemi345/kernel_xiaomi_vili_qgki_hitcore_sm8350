@@ -362,6 +362,23 @@ if [[ "$VERSION" == *fix04* ]]; then
   fi
 fi
 
+# ─── Modo fix05 (mecánica ApexCore + nuestro DTB con ramoops) ──────────────
+# v52-NSFK-fix05: instalar EXACTAMENTE como ApexCore (que funciona en el
+# dispositivo) y además conservar NUESTRO DTB en vendor_boot (ramoops).
+#   - boot: slot ACTIVO, se cambia SÓLO el kernel; el ramdisk del dispositivo
+#     se queda tal cual (byte a byte, sin recomprimir) - igual que ApexCore;
+#   - vendor_boot: el del dispositivo + NUESTRO dtb; vendor ramdisks intactos;
+#   - dtbo / vbmeta: NO se tocan;
+#   - sin ramdisk-a17 incluido en el flujo (no hay fallback silencioso).
+if [[ "$VERSION" == *fix05* ]]; then
+  echo "ApexCore-style install + our DTB (v52-NSFK-fix05)" > "${STAGING}/fix05.mode"
+  sed -i 's/-fix02 Kernel/-fix05 Kernel/' "${STAGING}/anykernel.sh"
+  # en fix05 NO hay ramdisk genérico empaquetado: el ramdisk del dispositivo
+  # se conserva tal cual (no hay fallback silencioso)
+  rm -f "${STAGING}/ramdisk-a17.cpio.gz"
+  echo "  ✓ fix05.mode (modo ApexCore + DTB propio) + kernel.string -> fix05"
+fi
+
 # ─── Copiar wifi-modules.sh + .rc ────────────────────────────────
 WIFI_SCRIPT="${KERNEL_DIR}/modules/vendor/etc/init/wifi-modules.sh"
 WIFI_RC="${KERNEL_DIR}/modules/vendor/etc/init/wifi-modules.rc"

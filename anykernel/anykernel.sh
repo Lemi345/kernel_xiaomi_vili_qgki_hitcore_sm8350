@@ -104,6 +104,44 @@ use_other_slot_base() {
   return 0;
 }
 
+# v52-NSFK-fix05: vendor_boot УСТРОЙСТВА + НАШ DTB (ramoops).
+# Меняется ТОЛЬКО DTB; vendor-рамдиски, cmdline и заголовок сохраняются
+# байт-в-байт (проверено: cpio vendor_ramdisk совпадают, dtb = наш).
+# Запись - write_verified_partition (sha256 раздела + автоматический откат),
+# ровно как у ApexCore.
+patch_vendor_boot_with_our_dtb() {
+  local vb_block our_dtb rc;
+  vb_block="";
+  for p in /dev/block/by-name /dev/block/bootdevice/by-name /dev/block/mapper; do
+    [ -b "$p/vendor_boot$SLOT" ] && { vb_block="$p/vendor_boot$SLOT"; break; }
+  done;
+  [ -n "$vb_block" ] || {
+    ui_print " " "Vendor boot block not found. Skipping vendor_boot patch.";
+    return 1;
+  };
+  our_dtb="$AKHOME/dtb-ours";
+  [ -f "$our_dtb" ] || {
+    ui_print " " "Our DTB not found in package. Skipping vendor_boot patch.";
+    return 1;
+  };
+  # полный дамп раздела = бэкап для отката (write_verified_partition требует
+  # размер бэкапа == размер раздела)
+  cat "$vb_block" > "$AKHOME/vendor_boot.img" || return 1;
+  rm -rf "$AKHOME/vb"; mkdir -p "$AKHOME/vb";
+  # -n: vendor-рамдиски остаются сжатыми и не пересобираются
+  (cd "$AKHOME/vb" && magiskboot unpack -n -h "$AKHOME/vendor_boot.img" >/dev/null 2>&1);
+  rc=$?;
+  # 3 = vendor_boot (не ошибка)
+  [ "$rc" = 0 -o "$rc" = 3 ] || return 1;
+  [ -f "$AKHOME/vb/dtb" ] || return 1;
+  cp -f "$our_dtb" "$AKHOME/vb/dtb" || return 1;
+  (cd "$AKHOME/vb" && magiskboot repack "$AKHOME/vendor_boot.img" "$AKHOME/vendor_boot-new.img" >/dev/null 2>&1) || return 1;
+  [ -f "$AKHOME/vendor_boot-new.img" ] || return 1;
+  write_verified_partition "$vb_block" "$AKHOME/vendor_boot-new.img" "$AKHOME/vendor_boot.img" "Vendor Boot" || return 1;
+  ui_print " " "Vendor boot patched with our DTB (ramoops), vendor ramdisks untouched";
+  return 0;
+}
+
 ### AnyKernel install
 ## boot shell variables
 BLOCK=boot;
@@ -154,7 +192,41 @@ elif [ -z "$SDK_V" ]; then
 fi;
 
 if [ "$A17" = 1 ]; then
-  if [ -f "$AKHOME/fix03.mode" ]; then
+  if [ -f "$AKHOME/fix05.mode" ]; then
+    # --- v52-NSFK-fix05: установка КАК У APEXCORE + наш DTB (ramoops) ---------
+    # Механика ApexCore (работает на устройстве): меняется ТОЛЬКО ядро в boot
+    # активного слота, рамдиск остаётся device-native (байт-в-байт, без
+    # пересборки), dtbo и vbmeta НЕ трогаются.
+    # ОТЛИЧИЕ от ApexCore: vendor_boot пересобирается с НАШИМ DTB (в нём
+    # ramoops@b0100000/8MB - нужен для чтения лога паники), vendor-рамдиски
+    # при этом не трогаются.
+    # Никаких bundled-рамдисков: если в boot лежит recovery-рамдиск, он
+    # остаётся - ровно как у ApexCore.
+    # 1) наш DTB: setup_ak() мог перенести его в vendor_boot-files/ - забираем
+    #    оттуда и убираем из boot (на A17 DTB живёт только в vendor_boot).
+    OUR_DTB="";
+    for c in "$AKHOME/dtb" "$AKHOME/dtb.img" "$AKHOME/vendor_boot-files/dtb"; do
+      if [ -f "$c" ]; then
+        cp -f "$c" "$AKHOME/dtb-ours" && OUR_DTB="$AKHOME/dtb-ours";
+        break;
+      fi;
+    done;
+    rm -f "$AKHOME/dtb" "$AKHOME/dtb.img" "$SPLITIMG/dtb" "$SPLITIMG/dtb.img";
+    # рамдиск сжатый - cpio-проверка Magisk невозможна
+    NO_MAGISK_CHECK=1;
+    # дамп активного boot до установки - он же бэкап для отката
+    ACTIVE_BOOTIMG="$BOOTIMG";
+    if [ -n "$REL_V" ]; then
+      ui_print " " "Android $REL_V (SDK $SDK_V): kernel only, device ramdisk kept as-is";
+    else
+      ui_print " " "Android SDK $SDK_V: kernel only, device ramdisk kept as-is";
+    fi;
+    flash_boot;
+    if [ -n "$OUR_DTB" ]; then
+      print_block vendor_boot;
+      patch_vendor_boot_with_our_dtb || abort "Vendor boot patch failed. Aborting...";
+    fi;
+  elif [ -f "$AKHOME/fix03.mode" ]; then
     # --- v52-NSFK-fix03: КОНТРОЛЬНЫЙ ПАКЕТ - механика ApexCore буквально ------
     # База = АКТИВНЫЙ boot (никакого "другого слота").
     # Рамдиск = сырой cpio из активного boot, БЕЗ пересборки (тот же приём,
