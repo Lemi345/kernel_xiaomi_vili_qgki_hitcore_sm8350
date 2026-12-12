@@ -4,7 +4,7 @@
 ### AnyKernel setup
 # global properties
 properties() { '
-kernel.string=QGKI-HitCore-v52-NSFK Kernel for Xiaomi 11T Pro (vili)
+kernel.string=QGKI-HitCore-v52-NSFK-fix01 Kernel for Xiaomi 11T Pro (vili)
 do.devicecheck=1
 do.modules=1
 do.systemless=0
@@ -94,29 +94,72 @@ $AKHOME/tools/busybox mount -o rw,remount /system 2>/dev/null;
 print_block boot;
 dump_boot;
 
-# --- v52-NSFK: generic GKI-рамдиск для A17 -----------------------------------
+# --- формат рамдиска: сохраняем исходный -------------------------------------
+# magiskboot сам пережимает рамдиск в lz4_legacy, а стоковый A17 несёт gzip.
+# v52-NSFK: RAMDISK_FMT менялся (gzip -> lz4_legacy) - лишняя переменная в
+# диагностике бутлупа. Берём исходный сжатый рамдиск из образа и подсказываем
+# AK3 тот же формат (метка .gz нормализуется в gzip в tools/ak3-core.sh).
+RAMDISK_FMT_OLD="";
+RD_TMP="$AKHOME/rdinfo";
+rm -rf "$RD_TMP"; mkdir -p "$RD_TMP";
+RAMDISK_FMT_OLD=$(cd "$RD_TMP" && magiskboot unpack -n -h "$BOOTIMG" 2>&1 | sed -n 's;^RAMDISK_FMT *\[\(.*\)\];\1;p');
+case "$RAMDISK_FMT_OLD" in
+  gzip) RD_EXT=gz;;
+  lz4_legacy) RD_EXT=lz4_legacy;;
+  lz4) RD_EXT=lz4;;
+  xz) RD_EXT=xz;;
+  lzma) RD_EXT=lzma;;
+  bzip2) RD_EXT=bz2;;
+  *) RD_EXT="";;
+esac;
+if [ -n "$RD_EXT" ] && [ -f "$RD_TMP/ramdisk.cpio" ]; then
+  rm -f "$SPLITIMG"/ramdisk.cpio.*;
+  cp -f "$RD_TMP/ramdisk.cpio" "$SPLITIMG/ramdisk.cpio.$RD_EXT";
+fi;
+rm -rf "$RD_TMP";
+
+# --- v52-NSFK: рамдиск и разделы по версии Android -----------------------------
 # Установщик берёт рамдиск С УСТРОЙСТВА (в ZIP своего рамдиска раньше не было).
 # Если в boot лежит TWRP/OrangeFox-образ, в новый boot попадёт recovery-рамдиск
 # => бутлуп любого кастомного ядра (стоковое ядро с TWRP-рамдиском стартует,
 # наше — нет).
-# На A17 (SDK >= 37) в ZIP приложен generic GKI-рамдиск (побайтово совпадает со
-# стоковым рамдиском A17) => ставим его ВСЕГДА, независимо от того, что лежало
-# в boot: так рекавери-рамдиск точно не останется, а результат одинаков.
-# На A15/A16 (SDK < 37) подменять нечем (там полный рамдиск 48.7 МБ) =>
-# установка идёт как раньше, без подмены и без предупреждений (старая,
-# привычная схема установки на старых ROM).
+# На A17 (SDK >= 37):
+#   - родной (не-recovery) рамдиск ОСТАВЛЯЕМ КАК ЕСТЬ. В v52 он безусловно
+#     подменялся на generic GKI, из-за чего init-цепочка устройства терялась
+#     и A17 уходил в бутлуп на логотипе Xiaomi;
+#   - если в boot recovery-рамдиск (TWRP/OFOX) - подставляем generic GKI из ZIP
+#     (побайтово совпадает со стоковым рамдиском A17), иначе бутлуп гарантирован;
+#   - vendor_boot НЕ патчим: в A17 dtb лежит в vendor_boot, vendor-рамдиски не
+#     трогаем (в v52 это давало 'cp: can't stat ramdisk-new.cpio' и пережатие
+#     vendor-рамдисков + подмену DTB).
+# На A15/A16 (SDK < 37) всё как раньше: полный рамдиск берём с устройства,
+# vendor_boot патчится (dtb), подменять рамдиск нечем.
 SDK_V=$(android_sdk);
 REL_V=$(android_release);
 RAMDISK_GKI=0;
-if [ -n "$SDK_V" ] && [ "$SDK_V" -ge 37 ] 2>/dev/null && [ -f "$AKHOME/ramdisk-a17.cpio.gz" ]; then
-  replace_ramdisk_with_gki;
-  RAMDISK_GKI=1;
+A17=0;
+if [ -n "$SDK_V" ] && [ "$SDK_V" -ge 37 ] 2>/dev/null; then
+  A17=1;
+  if [ -f "$AKHOME/ramdisk-a17.cpio.gz" ] && is_recovery_ramdisk "$RAMDISK"; then
+    replace_ramdisk_with_gki;
+    RAMDISK_GKI=1;
+  fi;
+  if [ -n "$REL_V" ]; then
+    if [ "$RAMDISK_GKI" == 1 ]; then
+      ui_print "Android $REL_V (SDK $SDK_V): recovery ramdisk replaced with generic GKI ramdisk";
+    else
+      ui_print "Android $REL_V (SDK $SDK_V): native ramdisk kept";
+    fi;
+  else
+    ui_print "Android SDK $SDK_V: native ramdisk kept";
+  fi;
 fi;
 
 write_boot;
 
 print_block dtbo;
 
+if [ "$A17" != 1 ]; then
 ## vendor_boot files attributes
 vendor_boot_attributes() {
 set_perm_recursive 0 0 755 644 $RAMDISK/*;
@@ -136,22 +179,15 @@ reset_ak;
 ui_print " ";
 
 ui_print "Patching vendor_boot (dtb only, vendor ramdisk untouched)...";
-if [ "$RAMDISK_GKI" == 1 ]; then
-  if [ -n "$REL_V" ]; then
-    ui_print "Android $REL_V (SDK $SDK_V): generic GKI ramdisk applied";
-  else
-    ui_print "Android SDK $SDK_V: generic GKI ramdisk applied";
-  fi;
+if [ -n "$REL_V" ]; then
+  ui_print "Android $REL_V (SDK $SDK_V): standard ROM ramdisk used";
 else
-  if [ -n "$REL_V" ]; then
-    ui_print "Android $REL_V (SDK $SDK_V): standard ROM ramdisk used";
-  else
-    ui_print "Standard ROM ramdisk used";
-  fi;
+  ui_print "Standard ROM ramdisk used";
 fi;
 print_block vendor_boot;
 split_boot;
 flash_boot;
+fi;
 
 ui_print " ";
 ui_print "Done!";
