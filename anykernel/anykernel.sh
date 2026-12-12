@@ -223,6 +223,54 @@ if [ "$A17" = 1 ]; then
     ui_print "Android SDK $SDK_V: ramdisk from $RD_FROM, kept as-is";
   fi;
   flash_boot;
+  # --- v52-NSFK-fix04: + возврат vendor_boot к стоку устройства --------------
+  # НА УСТРОЙСТВЕ vendor_boot_b содержит НАШ DTB (479386 Б), в котором к
+  # reserved-memory добавлен узел ramoops@b0100000/8MB. В СТОКОВОМ DTB
+  # устройства (479120 Б) такого узла НЕТ. Узел резервирует память по
+  # адресу 0xb0100000; если он не совпадает с реальной картой памяти
+  # устройства, ядро может упасть ДО запуска userspace => логотип Xiaomi.
+  # Этот режим возвращает vendor_boot к стоковому состоянию устройства
+  # (vendor-рамдиски + стоковый DTB без ramoops). dtbo/vbmeta не трогаем.
+  if [ -f "$AKHOME/fix04.mode" ]; then
+    VB_IMG="$AKHOME/vendor_boot-stock-A17.img";
+    if [ ! -f "$VB_IMG" ]; then
+      abort "Stock vendor_boot image missing. Aborting...";
+    fi;
+    SLOT="$(basename "$BLOCK")"; SLOT="${SLOT##*_}";
+    VB_BLOCK="/dev/block/by-name/vendor_boot_${SLOT}";
+    [ -b "$VB_BLOCK" ] || VB_BLOCK="/dev/block/by-name/vendor_boot";
+    [ -b "$VB_BLOCK" ] || abort "vendor_boot block not found. Aborting...";
+    dd if="$VB_BLOCK" of="$AKHOME/vendor_boot.bak" bs=4M 2>/dev/null;
+    # Проверка "это сток именно этой сборки": сравниваем НЕ сжатый размер
+    # (после перепаковки он меняется: 18 894 603 -> 18 792 316), а СОДЕРЖИМОЕ
+    # vendor-рамдисков (cpio) - оно от пережатия не зависит.
+    rm -rf "$AKHOME/vbchk"; mkdir -p "$AKHOME/vbchk/dev" "$AKHOME/vbchk/ref";
+    (cd "$AKHOME/vbchk/dev" && magiskboot unpack "$AKHOME/vendor_boot.bak" >/dev/null 2>&1);
+    (cd "$AKHOME/vbchk/ref" && magiskboot unpack "$VB_IMG" >/dev/null 2>&1);
+    VB_MATCH=1;
+    for f in "$AKHOME"/vbchk/dev/vendor_ramdisk/*.cpio; do
+      [ -e "$f" ] || continue;
+      b=$(basename "$f");
+      cmp -s "$f" "$AKHOME/vbchk/ref/vendor_ramdisk/$b" || VB_MATCH=0;
+    done;
+    for f in "$AKHOME"/vbchk/ref/vendor_ramdisk/*.cpio; do
+      [ -e "$f" ] || continue;
+      b=$(basename "$f");
+      [ -e "$AKHOME/vbchk/dev/vendor_ramdisk/$b" ] || VB_MATCH=0;
+    done;
+    rm -rf "$AKHOME/vbchk";
+    if [ "$VB_MATCH" != 1 ]; then
+      ui_print " " "Warning: vendor_boot build mismatch. Vendor_boot left as is.";
+    else
+      write_verified_partition "$VB_BLOCK" "$VB_IMG" "$AKHOME/vendor_boot.bak" "Vendor Boot" ||
+        abort "Vendor boot write failed. Aborting...";
+      if [ -n "$REL_V" ]; then
+        ui_print "Android $REL_V (SDK $SDK_V): vendor_boot restored to stock (DTB without ramoops)";
+      else
+        ui_print "Android SDK $SDK_V: vendor_boot restored to stock (DTB without ramoops)";
+      fi;
+    fi;
+  fi;
   fi;
 else
   # --- A15/A16: поведение прежнее (полный рамдиск с устройства, dtbo, vendor_boot) ---

@@ -339,6 +339,29 @@ if [[ "$VERSION" == *fix03* ]]; then
   echo "  ✓ fix03.mode (modo ApexCore) + kernel.string -> fix03"
 fi
 
+# ─── Modo fix04 (restore de vendor_boot a stock del dispositivo) ───────────
+# v52-NSFK-fix04: paquete de DIAGNÓSTICO. Además de la lógica de fix02
+# (solo boot, ramdisk nativo tal cual), restaura vendor_boot al estado de
+# fábrica del DISPOSITIVO: el stock DTB del dispositivo (479120 B) NO tiene
+# el nodo reserved-memory/ramoops@b0100000/8MB que lleva nuestro DTB.
+# El fichero stock vendor_boot vive fuera del repo del kernel (es específico
+# del dispositivo y de su build 2026-12), por eso se copia al staging aquí.
+if [[ "$VERSION" == *fix04* ]]; then
+  echo "Vendor_boot restore mode (v52-NSFK-fix04)" > "${STAGING}/fix04.mode"
+  sed -i 's/-fix02 Kernel/-fix04 Kernel/' "${STAGING}/anykernel.sh"
+  VB_STOCK="${KERNEL_DIR}/../work/investigation/vendor_boot-stock-A17.img"
+  if [[ ! -f "$VB_STOCK" ]]; then
+    VB_STOCK="/kernel_skript_work/work/investigation/vendor_boot-stock-A17.img"
+  fi
+  if [[ -f "$VB_STOCK" ]]; then
+    cp -f "$VB_STOCK" "${STAGING}/vendor_boot-stock-A17.img"
+    echo "  ✓ fix04.mode + vendor_boot-stock-A17.img ($(stat -c%s "${STAGING}/vendor_boot-stock-A17.img") bytes)"
+  else
+    echo "  ✗ vendor_boot-stock-A17.img NO ENCONTRADO ($VB_STOCK) - fix04 no se puede empaquetar" >&2
+    exit 1
+  fi
+fi
+
 # ─── Copiar wifi-modules.sh + .rc ────────────────────────────────
 WIFI_SCRIPT="${KERNEL_DIR}/modules/vendor/etc/init/wifi-modules.sh"
 WIFI_RC="${KERNEL_DIR}/modules/vendor/etc/init/wifi-modules.rc"
