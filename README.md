@@ -48,6 +48,7 @@ The base of this project was laid down with the repository [Hitomatito/vili-hitc
 - [xiaomi-lisa-devs/android_kernel_qcom_sm8350](https://github.com/xiaomi-lisa-devs/android_kernel_qcom_sm8350) (a fork of LineageOS/android_kernel_qcom_sm8350)
 - [LineageOS/android_kernel_qcom_sm8350](https://github.com/LineageOS/android_kernel_qcom_sm8350)
 - [Spanish-or-Vanish/kernel_xiaomi_sm8350](https://github.com/Spanish-or-Vanish/kernel_xiaomi_sm8350)
+- [AOSP-for-vili/android_kernel_xiaomi_sm8350](https://github.com/AOSP-for-vili/android_kernel_xiaomi_sm8350) (0mar99) — the same kernel tree with an extended patch set; thanks to their APR `need_reset` SSR fix (upstream commit `f78f86f06`), which we backported to this kernel
 
 A big thank you to the **[MiniMax-M3.1-Flash](https://www.minimax.io/blog/minimax-m31f)** AI model for its help with the work, the analysis and the bug fixes in the kernel. I use artificial intelligence for this project openly and do not deny that the complex work was not done by me personally by hand — apart from writing the prompts, of course. I understand that this may raise different opinions among some people, and I am stating it openly rather than hiding it.
 
@@ -57,6 +58,7 @@ Thanks also to:
 - [osm0sis/AnyKernel3](https://github.com/osm0sis/AnyKernel3) — the installer template
 - [LineageOS](https://github.com/LineageOS) and [xiaomi-lisa-devs](https://github.com/xiaomi-lisa-devs) — the upstream kernel and its maintainers
 - [Hitomatito](https://github.com/Hitomatito) — the original base of this fork
+- [0mar99 / AOSP-for-vili](https://github.com/AOSP-for-vili) — for finding and fixing the APR `need_reset` SSR lockup in our kernel
 
 License: GPL-2.0 (see LICENSE).
 
