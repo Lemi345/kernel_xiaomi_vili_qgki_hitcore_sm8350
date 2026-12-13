@@ -58,7 +58,6 @@ Thanks also to:
 - [osm0sis/AnyKernel3](https://github.com/osm0sis/AnyKernel3) — the installer template
 - [LineageOS](https://github.com/LineageOS) and [xiaomi-lisa-devs](https://github.com/xiaomi-lisa-devs) — the upstream kernel and its maintainers
 - [Hitomatito](https://github.com/Hitomatito) — the original base of this fork
-- [0mar99 / AOSP-for-vili](https://github.com/AOSP-for-vili) — for finding and fixing the APR `need_reset` SSR lockup in our kernel
 
 License: GPL-2.0 (see LICENSE).
 
