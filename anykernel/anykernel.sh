@@ -192,7 +192,93 @@ elif [ -z "$SDK_V" ]; then
 fi;
 
 if [ "$A17" = 1 ]; then
-  if [ -f "$AKHOME/fix05.mode" ]; then
+  if [ -f "$AKHOME/fix06.mode" ]; then
+    # --- v52-NSFK-fix06: база = boot из PAYLOAD ROM (hdr v4, OS 17) + наше ядро --
+    # Отличие от fix05: берём НЕ boot устройства, а boot из payload'а той же ROM
+    # (generic GKI-рамдиск gzip 1.35 МБ + шапка OS 17). Рамдиск вставляется
+    # байт-в-байт (без пересборки и без пережатия), DTB в boot НЕ кладём
+    # (на A17 он живёт в vendor_boot), dtbo/vbmeta не трогаем.
+    # vendor_boot УСТРОЙСТВА пересобирается с нашим DTB (ramoops) - как fix05.
+    # База приложена к ZIP: boot-a17-base.img (payload ROM, без AVB-футера).
+    BASE_IMG="$AKHOME/boot-a17-base.img";
+    [ -f "$BASE_IMG" ] || abort "ROM base boot image missing. Aborting...";
+    [ -f "$AKHOME/Image" ] || abort "Kernel Image missing. Aborting...";
+    rm -rf "$AKHOME/f06"; mkdir -p "$AKHOME/f06";
+    (cd "$AKHOME/f06" && magiskboot unpack -n -h "$BASE_IMG" > info.txt 2>&1);
+    rc=$?;
+    [ "$rc" = 0 ] || abort "Base boot image unpack failed. Aborting...";
+    F06_INFO="$AKHOME/f06/info.txt";
+    F06_HDR=$(sed -n 's;^HEADER_VER *\[\(.*\)\];\1;p' "$F06_INFO" | head -1);
+    F06_OSV=$(sed -n 's;^OS_VERSION *\[\(.*\)\];\1;p' "$F06_INFO" | head -1);
+    F06_PATCH=$(sed -n 's;^OS_PATCH_LEVEL *\[\(.*\)\];\1;p' "$F06_INFO" | head -1);
+    F06_RDFMT=$(sed -n 's;^RAMDISK_FMT *\[\(.*\)\];\1;p' "$F06_INFO" | head -1);
+    [ "$F06_HDR" = 4 ] || abort "Base boot image is not header v4. Aborting...";
+    case "$F06_OSV" in 17.*) ;; *) abort "Base boot image is not Android 17. Aborting...";; esac;
+    [ "$F06_RDFMT" = gzip ] || abort "Base ramdisk is not gzip. Aborting...";
+    [ -f "$AKHOME/f06/ramdisk.cpio" ] || abort "Base ramdisk missing. Aborting...";
+    # --- проверка соответствия сборки (недочёт D4) -------------------------
+    # База взята из конкретного payload ROM. Если её patch level не совпадает
+    # с patch level устройства - ROM другой сборки: generic-рамдиск берётся
+    # из payload, поэтому пишем ПРЕДУПРЕЖДЕНИЕ (не abort: generic GKI-рамдиск
+    # A17 у ROM-ов практически одинаков, и иначе fix06 нельзя протестировать),
+    # а patch level в шапке итогового boot СИНХРОНИЗИРУЕМ с устройством.
+    DEV_PATCH=$(grep -m1 '^ro.build.version.security_patch=' /system/build.prop 2>/dev/null | cut -d= -f2 | tr -d '\r[:space:]' | cut -d- -f1,2);
+    DEV_FPR=$(grep -m1 '^ro.build.fingerprint=' /system/build.prop 2>/dev/null | cut -d= -f2 | tr -d '\r[:space:]');
+    [ -n "$DEV_FPR" ] && ui_print " " "Device ROM: $DEV_FPR";
+    if [ -n "$DEV_PATCH" ] && [ "$DEV_PATCH" != "$F06_PATCH" ]; then
+      ui_print " " "Warning: ROM build mismatch (device $DEV_PATCH != base $F06_PATCH)";
+      ui_print " " "Generic ramdisk is taken from the ROM payload base";
+      if grep -q '^os_patch_level=' "$AKHOME/f06/header" 2>/dev/null; then
+        sed -i "s;^os_patch_level=.*;os_patch_level=$DEV_PATCH;" "$AKHOME/f06/header";
+      fi;
+    fi;
+    # рамдиск базы - байт-в-байт; ядро - наше
+    cp -f "$AKHOME/Image" "$AKHOME/f06/kernel" || abort "Failed to stage kernel. Aborting...";
+    rm -f "$AKHOME/f06/dtb" "$AKHOME/f06/dtb.img" "$AKHOME/f06/dtbo" "$AKHOME/f06/extra" "$AKHOME/f06/second" "$AKHOME/f06/recovery_dtbo";
+    RD_SHA_BEFORE=$(sha256sum "$AKHOME/f06/ramdisk.cpio" | cut -d' ' -f1);
+    (cd "$AKHOME/f06" && magiskboot repack "$BASE_IMG" "$AKHOME/boot-new.img" >/dev/null 2>&1) ||
+      abort "Base boot repack failed. Aborting...";
+    [ -f "$AKHOME/boot-new.img" ] || abort "No repacked image found to flash. Aborting...";
+    # проверка результата: hdr v4 / OS 17 / gzip / рамдиск байт-в-байт /
+    # ядро = наш Image / DTB в boot отсутствует
+    rm -rf "$AKHOME/f06chk"; mkdir -p "$AKHOME/f06chk";
+    (cd "$AKHOME/f06chk" && magiskboot unpack -n -h "$AKHOME/boot-new.img" > info.txt 2>&1);
+    rc=$?;
+    [ "$rc" = 0 ] || abort "Repacked boot unpack failed. Aborting...";
+    C_HDR=$(sed -n 's;^HEADER_VER *\[\(.*\)\];\1;p' "$AKHOME/f06chk/info.txt" | head -1);
+    C_OSV=$(sed -n 's;^OS_VERSION *\[\(.*\)\];\1;p' "$AKHOME/f06chk/info.txt" | head -1);
+    C_RDFMT=$(sed -n 's;^RAMDISK_FMT *\[\(.*\)\];\1;p' "$AKHOME/f06chk/info.txt" | head -1);
+    [ "$C_HDR" = 4 ] || abort "Repacked boot is not header v4. Aborting...";
+    case "$C_OSV" in 17.*) ;; *) abort "Repacked boot is not Android 17. Aborting...";; esac;
+    [ "$C_RDFMT" = gzip ] || abort "Repacked ramdisk is not gzip. Aborting...";
+    RD_SHA_AFTER=$(sha256sum "$AKHOME/f06chk/ramdisk.cpio" | cut -d' ' -f1);
+    [ "$RD_SHA_BEFORE" = "$RD_SHA_AFTER" ] || abort "Ramdisk changed during repack. Aborting...";
+    K_SHA=$(sha256sum "$AKHOME/f06chk/kernel" | cut -d' ' -f1);
+    I_SHA=$(sha256sum "$AKHOME/Image" | cut -d' ' -f1);
+    [ "$K_SHA" = "$I_SHA" ] || abort "Kernel in repacked boot != our Image. Aborting...";
+    [ ! -f "$AKHOME/f06chk/dtb" ] || abort "DTB must not be in boot. Aborting...";
+    NO_MAGISK_CHECK=1;
+    # дамп активного раздела ДО установки - он же бэкап для отката
+    ACTIVE_BOOTIMG="$BOOTIMG";
+    if [ -n "$REL_V" ]; then
+      ui_print " " "Android $REL_V (SDK $SDK_V): ROM base boot + our kernel";
+    else
+      ui_print " " "Android SDK $SDK_V: ROM base boot + our kernel";
+    fi;
+    write_verified_partition "$BLOCK" "$AKHOME/boot-new.img" "$ACTIVE_BOOTIMG" "Boot" ||
+      abort "Boot image installation failed. Aborting...";
+    # vendor_boot устройства + наш DTB (ramoops) - схема fix05
+    # (AK3 setup_ak мог перенести dtb в vendor_boot-files/ - ищем везде)
+    for c in "$AKHOME/dtb" "$AKHOME/dtb.img" "$AKHOME/vendor_boot-files/dtb" "$AKHOME/vendor_kernel_boot-files/dtb"; do
+      if [ -f "$c" ]; then
+        cp -f "$c" "$AKHOME/dtb-ours" || abort "Failed to stage our DTB. Aborting...";
+        break;
+      fi;
+    done;
+    [ -f "$AKHOME/dtb-ours" ] || abort "Our DTB not found in package. Aborting...";
+    print_block vendor_boot;
+    patch_vendor_boot_with_our_dtb || abort "Vendor boot patch failed. Aborting...";
+  elif [ -f "$AKHOME/fix05.mode" ]; then
     # --- v52-NSFK-fix05: установка КАК У APEXCORE + наш DTB (ramoops) ---------
     # Механика ApexCore (работает на устройстве): меняется ТОЛЬКО ядро в boot
     # активного слота, рамдиск остаётся device-native (байт-в-байт, без
