@@ -379,6 +379,55 @@ if [[ "$VERSION" == *fix05* ]]; then
   echo "  ✓ fix05.mode (modo ApexCore + DTB propio) + kernel.string -> fix05"
 fi
 
+# ─── Modo fix06 (base = boot del payload ROM + nuestro kernel) ──────────────
+# v52-NSFK-fix06: la base de instalación NO es el boot del dispositivo, sino el
+# boot del PAYLOAD de la ROM (hdr v4, Android 17, ramdisk genérico GKI gzip de
+# 1.35 MB). El instalador sustituye SOLO el kernel por el nuestro, inserta el
+# ramdisk byte a byte (sin recomprimir) y parchea vendor_boot con NUESTRO dtb
+# (ramoops) igual que fix05. dtbo / vbmeta NO se tocan.
+# La base se recorta al final del contenido real: fuera hay ~143 MB de relleno
+# y el pie AVB (hash del kernel de la ROM, inválido para nuestro Image), así
+# que se elimina también el pie AVB (últimos 64 bytes con magic "AVBf").
+A17_BASE_SRC="${A17_BASE_SRC:-/home/dani345/work/crdroid_20261205/boot-20261205.img}"
+if [[ "$VERSION" == *fix06* ]]; then
+  echo "ROM-payload base mode (v52-NSFK-fix06)" > "${STAGING}/fix06.mode"
+  sed -i 's/-fix02 Kernel/-fix06 Kernel/' "${STAGING}/anykernel.sh"
+  if [[ ! -f "$A17_BASE_SRC" ]]; then
+    echo "  ✗ boot del payload ROM NO ENCONTRADO ($A17_BASE_SRC) - fix06 no se puede empaquetar" >&2
+    exit 1
+  fi
+  python3 - "$A17_BASE_SRC" "${STAGING}/boot-a17-base.img" "${AK3_DIR}/ramdisk-a17.cpio.gz" <<'PYEOF'
+import struct, sys, hashlib
+src, dst, gki = sys.argv[1], sys.argv[2], sys.argv[3]
+d = open(src, 'rb').read()
+magic, ksz, rsz, osv, hsz, res4, hver = struct.unpack_from('<8sIIIIII', d, 0)
+if magic != b'ANDROID!' or hsz <= 0 or ksz <= 0 or rsz <= 0:
+    sys.exit('ABORT: el boot de origen no parece una imagen ANDROID! v4')
+page = 4096
+al = lambda x: (x + page - 1) // page * page
+roff = al(hsz + ksz)
+end = roff + al(rsz)
+if end > len(d):
+    sys.exit('ABORT: offsets del header fuera de rango')
+rd = d[roff:roff + rsz]
+if rd[:2] != b'\x1f\x8b':
+    sys.exit('ABORT: el ramdisk del payload no es gzip')
+rd_sha = hashlib.sha256(rd).hexdigest()
+try:
+    gki_sha = hashlib.sha256(open(gki, 'rb').read()).hexdigest()
+    if gki_sha != rd_sha:
+        sys.exit('ABORT: ramdisk-a17.cpio.gz del repo != ramdisk del payload (%s != %s)' % (gki_sha, rd_sha))
+except FileNotFoundError:
+    pass
+open(dst, 'wb').write(d[:end])
+print('  ✓ boot-a17-base.img: %d bytes (hdr v4, kernel %d, ramdisk %d gzip, sin pie AVB)' % (end, ksz, rsz))
+print('    ramdisk sha256 = %s' % rd_sha)
+PYEOF
+  # en fix06 la base ya trae el ramdisk genérico: no hace falta el extra
+  rm -f "${STAGING}/ramdisk-a17.cpio.gz"
+  echo "  ✓ fix06.mode (base = payload ROM) + kernel.string -> fix06"
+fi
+
 # ─── Copiar wifi-modules.sh + .rc ────────────────────────────────
 WIFI_SCRIPT="${KERNEL_DIR}/modules/vendor/etc/init/wifi-modules.sh"
 WIFI_RC="${KERNEL_DIR}/modules/vendor/etc/init/wifi-modules.rc"
