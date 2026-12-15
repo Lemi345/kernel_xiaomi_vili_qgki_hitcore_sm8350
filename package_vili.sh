@@ -55,7 +55,12 @@ cp "$DTB_SRC" "${STAGING}/dtb"
 echo "  ✓ Image y dtb copiados"
 
 # ─── Generar dtbo.img (formato dt_table, 1 overlay) ─────────────
+# v53 (A17): раздел dtbo НЕ трогаем - сам образ dtbo.img в пакет НЕ кладём,
+# чтобы его физически нельзя было прошить (решение владельца, 15.12.2026).
 echo ""
+if [[ "$VERSION" == *v53* ]]; then
+  echo "=== dtbo.img NO se empaqueta (A17: dtbo no se toca) ==="
+else
 echo "=== Generar dtbo.img ==="
 python3 - "$DTBO_SRC" "${STAGING}/dtbo.img" <<'EOF'
 import struct, sys
@@ -73,6 +78,7 @@ with open(dst, "wb") as f:
     f.write(hdr + entry + data)
 print(f"  ✓ dtbo.img generado ({total} bytes, payload {size} bytes)")
 EOF
+fi
 
 # ─── Copiar módulos (todos los .ko del build) ───────────────────
 echo ""
@@ -620,9 +626,11 @@ ZIP_CONTENTS=$(unzip -l "$ZIP_OUTPUT" 2>/dev/null)
 
 # v53fix09 ("referente puro") no incluye nuestro dtb: el vendor_boot del
 # dispositivo queda intacto y por tanto no hay DTB que exigir.
-REQUIRED_FILES=("Image" "dtbo.img" "anykernel.sh" "META-INF/com/google/android/update-binary")
-if [[ "$VERSION" != *v53fix09* ]]; then
-    REQUIRED_FILES=("Image" "dtb" "dtbo.img" "anykernel.sh" "META-INF/com/google/android/update-binary")
+# v53 (A17): dtbo.img NO se empaqueta (dtbo no se toca) - no lo exigimos y
+# comprobamos además que NO está dentro del ZIP.
+REQUIRED_FILES=("Image" "anykernel.sh" "META-INF/com/google/android/update-binary")
+if [[ "$VERSION" != *v53*fix09* ]]; then
+    REQUIRED_FILES=("Image" "dtb" "anykernel.sh" "META-INF/com/google/android/update-binary")
 fi
 
 for required in "${REQUIRED_FILES[@]}"; do
@@ -633,6 +641,14 @@ for required in "${REQUIRED_FILES[@]}"; do
         exit 1
     fi
 done
+
+if [[ "$VERSION" == *v53* ]]; then
+    if echo "$ZIP_CONTENTS" | grep -q "dtbo.img"; then
+        echo "  ❌ dtbo.img está en el ZIP - no debe estarlo (A17: dtbo no se toca)"
+        exit 1
+    fi
+    echo "  ✓ dtbo.img ausente del ZIP (dtbo no se toca)"
+fi
 
 MODULE_COUNT=$(echo "$ZIP_CONTENTS" | grep -c '\.ko$' || true)
 echo "  ✓ ${MODULE_COUNT} módulos .ko en el zip"
