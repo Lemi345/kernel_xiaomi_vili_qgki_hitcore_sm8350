@@ -138,7 +138,7 @@ patch_vendor_boot_with_our_dtb() {
   (cd "$AKHOME/vb" && magiskboot repack "$AKHOME/vendor_boot.img" "$AKHOME/vendor_boot-new.img" >/dev/null 2>&1) || return 1;
   [ -f "$AKHOME/vendor_boot-new.img" ] || return 1;
   write_verified_partition "$vb_block" "$AKHOME/vendor_boot-new.img" "$AKHOME/vendor_boot.img" "Vendor Boot" || return 1;
-  ui_print " " "Vendor boot patched with our DTB (ramoops), vendor ramdisks untouched";
+  ui_print " " "Patching vendor_boot (dtb only, vendor ramdisk untouched)...";
   return 0;
 }
 
@@ -260,11 +260,8 @@ if [ "$A17" = 1 ]; then
     NO_MAGISK_CHECK=1;
     # дамп активного раздела ДО установки - он же бэкап для отката
     ACTIVE_BOOTIMG="$BOOTIMG";
-    if [ -n "$REL_V" ]; then
-      ui_print " " "Android $REL_V (SDK $SDK_V): ROM base boot + our kernel";
-    else
-      ui_print " " "Android SDK $SDK_V: ROM base boot + our kernel";
-    fi;
+    # v53: строку про режим рамдиска убрали - лог на экране повторяет
+    # обычный v52-NSFK (без лишних пояснений).
     write_verified_partition "$BLOCK" "$AKHOME/boot-new.img" "$ACTIVE_BOOTIMG" "Boot" ||
       abort "Boot image installation failed. Aborting...";
     # vendor_boot устройства + наш DTB (ramoops) - схема fix05
