@@ -454,12 +454,12 @@ fi
 # se activan esos caminos con el kernel v53 y nombres propios.
 if [[ "$VERSION" == *v53*fix07* ]]; then
   echo "ApexCore-style install + our DTB (v53-fix07)" > "${STAGING}/v53fix07.mode"
-  sed -i 's/QGKI-HitCore-v52-NSFK-fix02 Kernel/QGKI-HitCore-v53-fix07 Kernel/' "${STAGING}/anykernel.sh"
+  sed -i 's/QGKI-HitCore-v52-NSFK-fix02 Kernel/QGKI-HitCore-v53 Kernel/' "${STAGING}/anykernel.sh"
   rm -f "${STAGING}/ramdisk-a17.cpio.gz"
   echo "  ✓ v53fix07.mode (kernel + ramdisk dispositivo + nuestro DTB/ramoops)"
 elif [[ "$VERSION" == *v53*fix08* ]]; then
   echo "ROM-payload base + our DTB (v53-fix08)" > "${STAGING}/v53fix08.mode"
-  sed -i 's/QGKI-HitCore-v52-NSFK-fix02 Kernel/QGKI-HitCore-v53-fix08 Kernel/' "${STAGING}/anykernel.sh"
+  sed -i 's/QGKI-HitCore-v52-NSFK-fix02 Kernel/QGKI-HitCore-v53 Kernel/' "${STAGING}/anykernel.sh"
   if [[ ! -f "$A17_BASE_SRC" ]]; then
     echo "  ✗ boot del payload ROM NO ENCONTRADO ($A17_BASE_SRC) - v53fix08 no se puede empaquetar" >&2
     exit 1
@@ -495,7 +495,7 @@ PYEOF
   echo "  ✓ v53fix08.mode (base = payload ROM + nuestro DTB/ramoops)"
 elif [[ "$VERSION" == *v53*fix09* ]]; then
   echo "ApexCore-pure control (v53-fix09)" > "${STAGING}/v53fix09.mode"
-  sed -i 's/QGKI-HitCore-v52-NSFK-fix02 Kernel/QGKI-HitCore-v53-fix09 Kernel/' "${STAGING}/anykernel.sh"
+  sed -i 's/QGKI-HitCore-v52-NSFK-fix02 Kernel/QGKI-HitCore-v53 Kernel/' "${STAGING}/anykernel.sh"
   rm -f "${STAGING}/ramdisk-a17.cpio.gz"
   # el dtb propio NO se usa en este modo: vendor_boot no se toca
   rm -f "${STAGING}/dtb"
