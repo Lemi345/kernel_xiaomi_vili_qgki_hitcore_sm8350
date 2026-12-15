@@ -428,6 +428,80 @@ PYEOF
   echo "  ✓ fix06.mode (base = payload ROM) + kernel.string -> fix06"
 fi
 
+# ─── Modos v53: tres variantes de instalación para A17 (15.12.2026) ────────
+# El KERNEL es el mismo en las tres (v53: OVERLAY_FS_METACOPY=n +
+# OVERLAY_FS_REDIRECT_DIR=n, clang 23.0.1 r614150 como el de ApexCore).
+# Различаются ТОЛЬКО способ установки - так каждая переменная проверяется
+# отдельно:
+#
+#   v53fix07 - "тактика эталона" (решение владельца 15.12):
+#       boot  = kernel nuestro + ramdisk del DISPOSITIVO tal cual
+#               (magiskboot lo recomprime, igual que ApexCore);
+#       vendor_boot = el del dispositivo + NUESTRO dtb (ramoops);
+#       dtbo / vbmeta NO se tocan; /vendor NO se toca.
+#   v53fix08 - base 100% stock:
+#       boot  = kernel nuestro + ramdisk genérico GKI del PAYLOAD de la ROM
+#               (hdr v4, Android 17, gzip) - la base ya existe (fix06);
+#       vendor_boot = el del dispositivo + NUESTRO dtb (ramoops);
+#       dtbo / vbmeta NO se tocan.
+#   v53fix09 - "referente puro" (ApexCore literal):
+#       boot  = kernel nuestro + ramdisk del dispositivo tal cual;
+#       vendor_boot NO se toca (DTB stock, sin ramoops => sin pstore);
+#       dtbo / vbmeta NO se tocan.
+#
+# La mecánica de instalación ya está implementada y probada en los modos
+# fix05 (fix07), fix06 (fix08) y fix03 (fix09) del anykernel.sh: aquí sólo
+# se activan esos caminos con el kernel v53 y nombres propios.
+if [[ "$VERSION" == *v53*fix07* ]]; then
+  echo "ApexCore-style install + our DTB (v53-fix07)" > "${STAGING}/v53fix07.mode"
+  sed -i 's/QGKI-HitCore-v52-NSFK-fix02 Kernel/QGKI-HitCore-v53-fix07 Kernel/' "${STAGING}/anykernel.sh"
+  rm -f "${STAGING}/ramdisk-a17.cpio.gz"
+  echo "  ✓ v53fix07.mode (kernel + ramdisk dispositivo + nuestro DTB/ramoops)"
+elif [[ "$VERSION" == *v53*fix08* ]]; then
+  echo "ROM-payload base + our DTB (v53-fix08)" > "${STAGING}/v53fix08.mode"
+  sed -i 's/QGKI-HitCore-v52-NSFK-fix02 Kernel/QGKI-HitCore-v53-fix08 Kernel/' "${STAGING}/anykernel.sh"
+  if [[ ! -f "$A17_BASE_SRC" ]]; then
+    echo "  ✗ boot del payload ROM NO ENCONTRADO ($A17_BASE_SRC) - v53fix08 no se puede empaquetar" >&2
+    exit 1
+  fi
+  python3 - "$A17_BASE_SRC" "${STAGING}/boot-a17-base.img" "${AK3_DIR}/ramdisk-a17.cpio.gz" <<'PYEOF'
+import struct, sys, hashlib
+src, dst, gki = sys.argv[1], sys.argv[2], sys.argv[3]
+d = open(src, 'rb').read()
+magic, ksz, rsz, osv, hsz, res4, hver = struct.unpack_from('<8sIIIIII', d, 0)
+if magic != b'ANDROID!' or hsz <= 0 or ksz <= 0 or rsz <= 0:
+    sys.exit('ABORT: el boot de origen no parece una imagen ANDROID! v4')
+page = 4096
+al = lambda x: (x + page - 1) // page * page
+roff = al(hsz + ksz)
+end = roff + al(rsz)
+if end > len(d):
+    sys.exit('ABORT: offsets del header fuera de rango')
+rd = d[roff:roff + rsz]
+if rd[:2] != b'\x1f\x8b':
+    sys.exit('ABORT: el ramdisk del payload no es gzip')
+rd_sha = hashlib.sha256(rd).hexdigest()
+try:
+    gki_sha = hashlib.sha256(open(gki, 'rb').read()).hexdigest()
+    if gki_sha != rd_sha:
+        sys.exit('ABORT: ramdisk-a17.cpio.gz del repo != ramdisk del payload (%s != %s)' % (gki_sha, rd_sha))
+except FileNotFoundError:
+    pass
+open(dst, 'wb').write(d[:end])
+print('  ✓ boot-a17-base.img: %d bytes (hdr v4, kernel %d, ramdisk %d gzip, sin pie AVB)' % (end, ksz, rsz))
+print('    ramdisk sha256 = %s' % rd_sha)
+PYEOF
+  rm -f "${STAGING}/ramdisk-a17.cpio.gz"
+  echo "  ✓ v53fix08.mode (base = payload ROM + nuestro DTB/ramoops)"
+elif [[ "$VERSION" == *v53*fix09* ]]; then
+  echo "ApexCore-pure control (v53-fix09)" > "${STAGING}/v53fix09.mode"
+  sed -i 's/QGKI-HitCore-v52-NSFK-fix02 Kernel/QGKI-HitCore-v53-fix09 Kernel/' "${STAGING}/anykernel.sh"
+  rm -f "${STAGING}/ramdisk-a17.cpio.gz"
+  # el dtb propio NO se usa en este modo: vendor_boot no se toca
+  rm -f "${STAGING}/dtb"
+  echo "  ✓ v53fix09.mode (sólo kernel; vendor_boot intacto, sin DTB propio)"
+fi
+
 # ─── Copiar wifi-modules.sh + .rc ────────────────────────────────
 WIFI_SCRIPT="${KERNEL_DIR}/modules/vendor/etc/init/wifi-modules.sh"
 WIFI_RC="${KERNEL_DIR}/modules/vendor/etc/init/wifi-modules.rc"
@@ -544,7 +618,14 @@ fi
 
 ZIP_CONTENTS=$(unzip -l "$ZIP_OUTPUT" 2>/dev/null)
 
-for required in "Image" "dtb" "dtbo.img" "anykernel.sh" "META-INF/com/google/android/update-binary"; do
+# v53fix09 ("referente puro") no incluye nuestro dtb: el vendor_boot del
+# dispositivo queda intacto y por tanto no hay DTB que exigir.
+REQUIRED_FILES=("Image" "dtbo.img" "anykernel.sh" "META-INF/com/google/android/update-binary")
+if [[ "$VERSION" != *v53fix09* ]]; then
+    REQUIRED_FILES=("Image" "dtb" "dtbo.img" "anykernel.sh" "META-INF/com/google/android/update-binary")
+fi
+
+for required in "${REQUIRED_FILES[@]}"; do
     if echo "$ZIP_CONTENTS" | grep -q "$required"; then
         echo "  ✓ $required"
     else

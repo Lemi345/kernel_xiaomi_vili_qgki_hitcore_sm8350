@@ -192,7 +192,7 @@ elif [ -z "$SDK_V" ]; then
 fi;
 
 if [ "$A17" = 1 ]; then
-  if [ -f "$AKHOME/fix06.mode" ]; then
+  if [ -f "$AKHOME/fix06.mode" ] || [ -f "$AKHOME/v53fix08.mode" ]; then
     # --- v52-NSFK-fix06: база = boot из PAYLOAD ROM (hdr v4, OS 17) + наше ядро --
     # Отличие от fix05: берём НЕ boot устройства, а boot из payload'а той же ROM
     # (generic GKI-рамдиск gzip 1.35 МБ + шапка OS 17). Рамдиск вставляется
@@ -278,7 +278,7 @@ if [ "$A17" = 1 ]; then
     [ -f "$AKHOME/dtb-ours" ] || abort "Our DTB not found in package. Aborting...";
     print_block vendor_boot;
     patch_vendor_boot_with_our_dtb || abort "Vendor boot patch failed. Aborting...";
-  elif [ -f "$AKHOME/fix05.mode" ]; then
+  elif [ -f "$AKHOME/fix05.mode" ] || [ -f "$AKHOME/v53fix07.mode" ]; then
     # --- v52-NSFK-fix05: установка КАК У APEXCORE + наш DTB (ramoops) ---------
     # Механика ApexCore (работает на устройстве): меняется ТОЛЬКО ядро в boot
     # активного слота, рамдиск остаётся device-native (байт-в-байт, без
@@ -312,7 +312,7 @@ if [ "$A17" = 1 ]; then
       print_block vendor_boot;
       patch_vendor_boot_with_our_dtb || abort "Vendor boot patch failed. Aborting...";
     fi;
-  elif [ -f "$AKHOME/fix03.mode" ]; then
+  elif [ -f "$AKHOME/fix03.mode" ] || [ -f "$AKHOME/v53fix09.mode" ]; then
     # --- v52-NSFK-fix03: КОНТРОЛЬНЫЙ ПАКЕТ - механика ApexCore буквально ------
     # База = АКТИВНЫЙ boot (никакого "другого слота").
     # Рамдиск = сырой cpio из активного boot, БЕЗ пересборки (тот же приём,
