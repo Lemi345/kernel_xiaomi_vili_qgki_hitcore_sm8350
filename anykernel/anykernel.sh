@@ -138,7 +138,9 @@ patch_vendor_boot_with_our_dtb() {
   (cd "$AKHOME/vb" && magiskboot repack "$AKHOME/vendor_boot.img" "$AKHOME/vendor_boot-new.img" >/dev/null 2>&1) || return 1;
   [ -f "$AKHOME/vendor_boot-new.img" ] || return 1;
   write_verified_partition "$vb_block" "$AKHOME/vendor_boot-new.img" "$AKHOME/vendor_boot.img" "Vendor Boot" || return 1;
-  ui_print " " "Patching vendor_boot (dtb only, vendor ramdisk untouched)...";
+  # v53: строка идёт сразу под путём vendor_boot, без пустой строки между
+  # ними - как в обычном v52-NSFK.
+  ui_print "Patching vendor_boot (dtb only, vendor ramdisk untouched)...";
   return 0;
 }
 
@@ -300,9 +302,9 @@ if [ "$A17" = 1 ]; then
     # дамп активного boot до установки - он же бэкап для отката
     ACTIVE_BOOTIMG="$BOOTIMG";
     if [ -n "$REL_V" ]; then
-      ui_print " " "Android $REL_V (SDK $SDK_V): kernel only, device ramdisk kept as-is";
+      ui_print " " "(ramdisk not touched)";
     else
-      ui_print " " "Android SDK $SDK_V: kernel only, device ramdisk kept as-is";
+      ui_print " " "(ramdisk not touched)";
     fi;
     flash_boot;
     if [ -n "$OUR_DTB" ]; then
@@ -323,11 +325,8 @@ if [ "$A17" = 1 ]; then
     split_boot;
     ACTIVE_BOOTIMG="$BOOTIMG";
     rm -f "$AKHOME/dtb" "$AKHOME/dtb.img";
-    if [ -n "$REL_V" ]; then
-      ui_print "Android $REL_V (SDK $SDK_V): ApexCore-compatible mode, active slot base";
-    else
-      ui_print "Android SDK $SDK_V: ApexCore-compatible mode, active slot base";
-    fi;
+    # v53: поясняющих строк не печатаем - по логу и так видно, что
+    # vendor_boot не трогается (третьего раздела в списке нет).
     flash_boot;
   else
   # --- v52-NSFK-fix02: ветка A17 (механика ApexCore, но строже) ---------------
