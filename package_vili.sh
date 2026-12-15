@@ -463,8 +463,15 @@ if [[ "$VERSION" == *v53*fix07* ]]; then
   sed -i 's/QGKI-HitCore-v52-NSFK-fix02 Kernel/QGKI-HitCore-v53 Kernel/' "${STAGING}/anykernel.sh"
   rm -f "${STAGING}/ramdisk-a17.cpio.gz"
   echo "  ✓ v53fix07.mode (kernel + ramdisk dispositivo + nuestro DTB/ramoops)"
-elif [[ "$VERSION" == *v53*fix08* ]]; then
-  echo "ROM-payload base + our DTB (v53-fix08)" > "${STAGING}/v53fix08.mode"
+elif [[ "$VERSION" == *v53*fix08* || "$VERSION" == *v53*fix10* ]]; then
+  if [[ "$VERSION" == *v53*fix10* ]]; then
+    MODE_FILE="v53fix10.mode"
+    MODE_DESC="ROM-payload base + stock DTB, vendor_boot untouched (v53-fix10)"
+  else
+    MODE_FILE="v53fix08.mode"
+    MODE_DESC="ROM-payload base + our DTB (v53-fix08)"
+  fi
+  echo "$MODE_DESC" > "${STAGING}/${MODE_FILE}"
   sed -i 's/QGKI-HitCore-v52-NSFK-fix02 Kernel/QGKI-HitCore-v53 Kernel/' "${STAGING}/anykernel.sh"
   if [[ ! -f "$A17_BASE_SRC" ]]; then
     echo "  ✗ boot del payload ROM NO ENCONTRADO ($A17_BASE_SRC) - v53fix08 no se puede empaquetar" >&2
@@ -498,7 +505,13 @@ print('  ✓ boot-a17-base.img: %d bytes (hdr v4, kernel %d, ramdisk %d gzip, si
 print('    ramdisk sha256 = %s' % rd_sha)
 PYEOF
   rm -f "${STAGING}/ramdisk-a17.cpio.gz"
-  echo "  ✓ v53fix08.mode (base = payload ROM + nuestro DTB/ramoops)"
+  if [[ "$VERSION" == *v53*fix10* ]]; then
+    # vendor_boot НЕ трогаем => наш DTB не нужен и не упаковывается
+    rm -f "${STAGING}/dtb"
+    echo "  ✓ ${MODE_FILE} (base = payload ROM + DTB de stock, vendor_boot intacto)"
+  else
+    echo "  ✓ ${MODE_FILE} (base = payload ROM + nuestro DTB/ramoops)"
+  fi
 elif [[ "$VERSION" == *v53*fix09* ]]; then
   echo "ApexCore-pure control (v53-fix09)" > "${STAGING}/v53fix09.mode"
   sed -i 's/QGKI-HitCore-v52-NSFK-fix02 Kernel/QGKI-HitCore-v53 Kernel/' "${STAGING}/anykernel.sh"
@@ -624,12 +637,13 @@ fi
 
 ZIP_CONTENTS=$(unzip -l "$ZIP_OUTPUT" 2>/dev/null)
 
-# v53fix09 ("referente puro") no incluye nuestro dtb: el vendor_boot del
-# dispositivo queda intacto y por tanto no hay DTB que exigir.
+# v53fix09 ("referente puro") y v53fix10 (GKI + DTB de stock) no incluyen
+# nuestro dtb: el vendor_boot del dispositivo queda intacto y por tanto no hay
+# DTB que exigir.
 # v53 (A17): dtbo.img NO se empaqueta (dtbo no se toca) - no lo exigimos y
 # comprobamos además que NO está dentro del ZIP.
 REQUIRED_FILES=("Image" "anykernel.sh" "META-INF/com/google/android/update-binary")
-if [[ "$VERSION" != *v53*fix09* ]]; then
+if [[ "$VERSION" != *v53*fix09* ]] && [[ "$VERSION" != *v53*fix10* ]]; then
     REQUIRED_FILES=("Image" "dtb" "anykernel.sh" "META-INF/com/google/android/update-binary")
 fi
 

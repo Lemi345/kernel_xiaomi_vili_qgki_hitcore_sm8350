@@ -194,7 +194,7 @@ elif [ -z "$SDK_V" ]; then
 fi;
 
 if [ "$A17" = 1 ]; then
-  if [ -f "$AKHOME/fix06.mode" ] || [ -f "$AKHOME/v53fix08.mode" ]; then
+  if [ -f "$AKHOME/fix06.mode" ] || [ -f "$AKHOME/v53fix08.mode" ] || [ -f "$AKHOME/v53fix10.mode" ]; then
     # --- v52-NSFK-fix06: база = boot из PAYLOAD ROM (hdr v4, OS 17) + наше ядро --
     # Отличие от fix05: берём НЕ boot устройства, а boot из payload'а той же ROM
     # (generic GKI-рамдиск gzip 1.35 МБ + шапка OS 17). Рамдиск вставляется
@@ -268,6 +268,12 @@ if [ "$A17" = 1 ]; then
       abort "Boot image installation failed. Aborting...";
     # vendor_boot устройства + наш DTB (ramoops) - схема fix05
     # (AK3 setup_ak мог перенести dtb в vendor_boot-files/ - ищем везде)
+    # ВНИМАНИЕ: v53fix10 - vendor_boot НЕ трогаем (стоковый DTB, без ramoops):
+    # этот вариант нужен, чтобы отделить "наш DTB виноват" от "ядро виновато".
+    if [ -f "$AKHOME/v53fix10.mode" ]; then
+      # vendor_boot устройства оставляем как есть - наш DTB в пакет не кладём.
+      ui_print " ";
+    else
     for c in "$AKHOME/dtb" "$AKHOME/dtb.img" "$AKHOME/vendor_boot-files/dtb" "$AKHOME/vendor_kernel_boot-files/dtb"; do
       if [ -f "$c" ]; then
         cp -f "$c" "$AKHOME/dtb-ours" || abort "Failed to stage our DTB. Aborting...";
@@ -277,6 +283,7 @@ if [ "$A17" = 1 ]; then
     [ -f "$AKHOME/dtb-ours" ] || abort "Our DTB not found in package. Aborting...";
     print_block vendor_boot;
     patch_vendor_boot_with_our_dtb || abort "Vendor boot patch failed. Aborting...";
+    fi;
   elif [ -f "$AKHOME/fix05.mode" ] || [ -f "$AKHOME/v53fix07.mode" ]; then
     # --- v52-NSFK-fix05: установка КАК У APEXCORE + наш DTB (ramoops) ---------
     # Механика ApexCore (работает на устройстве): меняется ТОЛЬКО ядро в boot
