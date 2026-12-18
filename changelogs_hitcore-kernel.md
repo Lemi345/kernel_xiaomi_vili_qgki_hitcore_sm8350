@@ -7,6 +7,14 @@
 
 ---
 
+## v56-ksu-susfs - 18/12/2026 — ЛОКАЛЬНАЯ СБОРКА, БЕЗ ПУБЛИКАЦИИ
+
+* Keep the v55 targeted `newuname=5.10.404` compatibility override unchanged — Android 17 `netd1shot-fail` boot fix is preserved
+* WLAN: try `wlan/qca_cld/qca6390/WCNSS_qcom_cfg.ini`, then `qca6490`, then the legacy `wlan/qca_cld/WCNSS_qcom_cfg.ini` path; fixes the `-EPERM` probe failure on crDroid 13.2/EvoX 12.5 while keeping compatibility with older Android layouts — no silent configuration defaults
+* Restore KernelSU-Next and SUSFS with the exact v53 configuration, including syscall-table hooks; v53 KSU and v54-noroot both failed before the uname fix, so root integration was not the bootloop cause
+* Keep device ramdisk, ramoops DTB, ICNSS2, HZ=300, governors and fix07 behavior unchanged; no dtbo/vbmeta writes, `.ko` files or `wifi-modules.sh/.rc`
+* Build process: no external timeout and no `mem_governor` pause; existing swap is allowed so LTO can finish without being killed or stopped
+
 ## v55-fake-uname - 18/12/2026 — ЛОКАЛЬНАЯ A/B-СБОРКА, БЕЗ ПУБЛИКАЦИИ
 
 * Android 17: add the same targeted `newuname` compatibility override used by the working stock and ApexCore kernels — root `bpfloader`, `netbpfload` and `netd` now see `5.10.404`, while all other processes still see the real `5.4.302-QGKI-HitCore-v55` release

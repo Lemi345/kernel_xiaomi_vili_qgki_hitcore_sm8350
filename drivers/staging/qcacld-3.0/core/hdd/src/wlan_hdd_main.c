@@ -12977,7 +12977,13 @@ struct hdd_context *hdd_context_create(struct device *dev)
 		goto err_free_hdd_context;
 	}
 
-	status = cfg_parse(WLAN_INI_FILE);
+	/* Match stock and ApexCore: try the per-chip ROM paths first, then the
+	 * legacy path.  A missing file must not silently disable the driver. */
+	status = cfg_parse(WLAN_INI_FILE_QCA6390);
+	if (QDF_IS_STATUS_ERROR(status))
+		status = cfg_parse(WLAN_INI_FILE_QCA6490);
+	if (QDF_IS_STATUS_ERROR(status))
+		status = cfg_parse(WLAN_INI_FILE);
 	if (QDF_IS_STATUS_ERROR(status)) {
 		hdd_err("Failed to parse cfg %s; status:%d\n",
 			WLAN_INI_FILE, status);
