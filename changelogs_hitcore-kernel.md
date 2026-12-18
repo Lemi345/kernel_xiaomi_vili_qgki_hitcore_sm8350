@@ -7,6 +7,15 @@
 
 ---
 
+## v55-fake-uname - 18/12/2026 — ЛОКАЛЬНАЯ A/B-СБОРКА, БЕЗ ПУБЛИКАЦИИ
+
+* Android 17: add the same targeted `newuname` compatibility override used by the working stock and ApexCore kernels — root `bpfloader`, `netbpfload` and `netd` now see `5.10.404`, while all other processes still see the real `5.4.302-QGKI-HitCore-v55` release
+* Fix the Android 17 `netd1shot-fail` reboot: v54-noroot failed after `NetBpfLoad`, while v55 with only this kernel change booted successfully on the device, experimentally confirming the missing BPF/uname compatibility override as the boot failure cause
+* Keep KSU/SUSFS disabled and leave ICNSS2, HZ=300, governors, BPF code, NetBpfLoad userspace, clang r614150 and fix07 packaging behavior unchanged; the only config difference from v54 is `LOCALVERSION`
+* Package: custom kernel + device ramdisk + custom DTB with ramoops; no dtbo/vbmeta writes, `.ko` files or `wifi-modules.sh/.rc`; ZIP SHA-256 `4883aef4311c1a88fa30628787c0808aba37d90b0f8ff9049dc89f9ed9719a18`
+* Local commit `2b3ff36e5795b7204cea07954a9401dd32db7d83`; no tag, push or publication
+* Validation status: Android boots and `netd1shot-fail` is resolved, but the user reports Wi-Fi and hotspot not working; BPF/WLAN/tethering logs are being collected before any further changes
+
 ## v51-ksu-susfs - 03/12/2026
 
 * Twenty upstream fixes ported on top of v50, each as its own commit with the original upstream authorship preserved (`git am`).
