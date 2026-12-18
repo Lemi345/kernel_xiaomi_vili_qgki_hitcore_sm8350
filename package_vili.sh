@@ -529,13 +529,13 @@ fi
 # ─── Copiar wifi-modules.sh + .rc ────────────────────────────────
 WIFI_SCRIPT="${KERNEL_DIR}/modules/vendor/etc/init/wifi-modules.sh"
 WIFI_RC="${KERNEL_DIR}/modules/vendor/etc/init/wifi-modules.rc"
-if [ -f "$WIFI_SCRIPT" ]; then
+if [[ "$VERSION" != *v54* ]] && [ -f "$WIFI_SCRIPT" ]; then
     mkdir -p "${STAGING}/modules/vendor/etc/init"
     cp "$WIFI_SCRIPT" "${STAGING}/modules/vendor/etc/init/wifi-modules.sh"
     chmod 755 "${STAGING}/modules/vendor/etc/init/wifi-modules.sh"
     echo "  ✓ wifi-modules.sh"
 fi
-if [ -f "$WIFI_RC" ]; then
+if [[ "$VERSION" != *v54* ]] && [ -f "$WIFI_RC" ]; then
     mkdir -p "${STAGING}/modules/vendor/etc/init"
     cp "$WIFI_RC" "${STAGING}/modules/vendor/etc/init/wifi-modules.rc"
     echo "  ✓ wifi-modules.rc"
