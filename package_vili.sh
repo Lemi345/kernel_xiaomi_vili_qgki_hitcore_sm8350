@@ -58,7 +58,7 @@ echo "  ✓ Image y dtb copiados"
 # v53 (A17): раздел dtbo НЕ трогаем - сам образ dtbo.img в пакет НЕ кладём,
 # чтобы его физически нельзя было прошить (решение владельца, 15.12.2026).
 echo ""
-if [[ "$VERSION" == *v53* ]]; then
+if [[ "$VERSION" == *v53* || "$VERSION" == *v54* ]]; then
   echo "=== dtbo.img NO se empaqueta (A17: dtbo no se toca) ==="
 else
 echo "=== Generar dtbo.img ==="
@@ -458,11 +458,16 @@ fi
 # La mecánica de instalación ya está implementada y probada en los modos
 # fix05 (fix07), fix06 (fix08) y fix03 (fix09) del anykernel.sh: aquí sólo
 # se activan esos caminos con el kernel v53 y nombres propios.
-if [[ "$VERSION" == *v53*fix07* ]]; then
-  echo "ApexCore-style install + our DTB (v53-fix07)" > "${STAGING}/v53fix07.mode"
-  sed -i 's/QGKI-HitCore-v52-NSFK-fix02 Kernel/QGKI-HitCore-v53 Kernel/' "${STAGING}/anykernel.sh"
+if [[ "$VERSION" == *v53*fix07* || "$VERSION" == *v54*fix07* ]]; then
+  if [[ "$VERSION" == *v54* ]]; then
+    KERNEL_LABEL="QGKI-HitCore-v54-noroot Kernel"
+  else
+    KERNEL_LABEL="QGKI-HitCore-v53 Kernel"
+  fi
+  echo "ApexCore-style install + our DTB (${VERSION})" > "${STAGING}/v53fix07.mode"
+  sed -i "s/QGKI-HitCore-v52-NSFK-fix02 Kernel/${KERNEL_LABEL}/" "${STAGING}/anykernel.sh"
   rm -f "${STAGING}/ramdisk-a17.cpio.gz"
-  echo "  ✓ v53fix07.mode (kernel + ramdisk dispositivo + nuestro DTB/ramoops)"
+  echo "  ✓ v53fix07.mode (kernel + ramdisk dispositivo + nuestro DTB/ramoops, ${VERSION})"
 elif [[ "$VERSION" == *v53*fix08* || "$VERSION" == *v53*fix10* ]]; then
   if [[ "$VERSION" == *v53*fix10* ]]; then
     MODE_FILE="v53fix10.mode"
@@ -656,7 +661,7 @@ for required in "${REQUIRED_FILES[@]}"; do
     fi
 done
 
-if [[ "$VERSION" == *v53* ]]; then
+if [[ "$VERSION" == *v53* || "$VERSION" == *v54* ]]; then
     if echo "$ZIP_CONTENTS" | grep -q "dtbo.img"; then
         echo "  ❌ dtbo.img está en el ZIP - no debe estarlo (A17: dtbo no se toca)"
         exit 1
