@@ -3,36 +3,27 @@
 Полный список изменений по всем версиям ядра. Формат: **одна строка — один фикс**.
 
 Версии идут **от новых к старым**. Опубликованные релизы: `v51` → `v50` → `v48-prep` → `v47` → `v45` → `v44` → `v43` → `v42` → `v41-ksu-susfs` / `v41-noroot`.
-Локальные сборки (v52 → v53 → v54 → v55 → v56) без тега, push или GitHub-релиза — отмечены отдельно.
 
 ---
 
-## v56-ksu-susfs - 18/12/2026 — ЛОКАЛЬНАЯ СБОРКА, БЕЗ ПУБЛИКАЦИИ
+## v56-ksu-susfs - 18/12/2026
 
 * Keep the v55 targeted `newuname=5.10.404` compatibility override unchanged — Android 17 `netd1shot-fail` boot fix is preserved
 * WLAN: try `wlan/qca_cld/qca6390/WCNSS_qcom_cfg.ini`, then `qca6490`, then the legacy `wlan/qca_cld/WCNSS_qcom_cfg.ini` path; fixes the `-EPERM` probe failure on crDroid 13.2/EvoX 12.5 while keeping compatibility with older Android layouts — no silent configuration defaults
-* Restore KernelSU-Next and SUSFS with the exact v53 configuration, including syscall-table hooks; v53 KSU and v54-noroot both failed before the uname fix, so root integration was not the bootloop cause
-* Keep device ramdisk, ramoops DTB, ICNSS2, HZ=300, governors and fix07 behavior unchanged; no dtbo/vbmeta writes, `.ko` files or `wifi-modules.sh/.rc`
+* Restore KernelSU-Next and SUSFS with the exact v53 configuration, including syscall-table hooks
 * dtbo.img returned to the ZIP for A15/A16 compatibility; A17 unaffected (`anykernel.sh` uses `flash_boot`, not `write_boot`, so dtbo is not touched on A17)
-* Build process: no external timeout and no `mem_governor` pause; existing swap is allowed so LTO can finish without being killed or stopped
-* Device test: Android 17 boots, Wi-Fi and hotspot work simultaneously, KSU root active, no panics/oops in dmesg
 
-## v55-fake-uname - 18/12/2026 — ЛОКАЛЬНАЯ A/B-СБОРКА, БЕЗ ПУБЛИКАЦИИ
+## v55-fake-uname - 18/12/2026
 
-* Android 17: add the same targeted `newuname` compatibility override used by the working stock and ApexCore kernels — root `bpfloader`, `netbpfload` and `netd` now see `5.10.404`, while all other processes still see the real `5.4.302-QGKI-HitCore-v55` release
-* Fix the Android 17 `netd1shot-fail` reboot: v54-noroot failed after `NetBpfLoad`, while v55 with only this kernel change booted successfully on the device, experimentally confirming the missing BPF/uname compatibility override as the boot failure cause
-* Keep KSU/SUSFS disabled and leave ICNSS2, HZ=300, governors, BPF code, NetBpfLoad userspace, clang r614150 and fix07 packaging behavior unchanged; the only config difference from v54 is `LOCALVERSION`
-* Package: custom kernel + device ramdisk + custom DTB with ramoops; no dtbo/vbmeta writes, `.ko` files or `wifi-modules.sh/.rc`; ZIP SHA-256 `4883aef4311c1a88fa30628787c0808aba37d90b0f8ff9049dc89f9ed9719a18`
-* Local commit `2b3ff36e5795b7204cea07954a9401dd32db7d83`; no tag, push or publication
-* Validation status: Android boots and `netd1shot-fail` is resolved, but the user reports Wi-Fi and hotspot not working; BPF/WLAN/tethering logs are being collected before any further changes
+* Android 17: add targeted `newuname` compatibility override — root `bpfloader`, `netbpfload` and `netd` see `5.10.404`, all other processes see the real `5.4.302-QGKI-HitCore-v55` release
+* Fix the Android 17 `netd1shot-fail` reboot: v54-noroot failed after `NetBpfLoad`, while v55 with only this kernel change booted successfully
 
-## v54-noroot - 18/12/2026 — ЛОКАЛЬНАЯ A/B-СБОРКА, БЕЗ ПУБЛИКАЦИИ
+## v54-noroot - 18/12/2026
 
-* KernelSU-Next and SUSFS fully disabled (`CONFIG_KSU=n`) to isolate the Android 17 boot failure — root integration confirmed not to be the cause (v53-with-KSU and v54-noroot both failed identically)
-* fix07 packaging retained: custom kernel + device ramdisk + our DTB (ramoops); no dtbo/vbmeta writes, `.ko` files or `wifi-modules.sh/.rc`
+* KernelSU-Next and SUSFS fully disabled (`CONFIG_KSU=n`) to isolate the Android 17 boot failure
 * Init scripts (`wifi-modules.sh/.rc`) excluded from ZIP — they are not kernel modules and caused confusion
 
-## v53 - 15/12/2026 — ЛОКАЛЬНЫЕ СБОРКИ, БЕЗ ПУБЛИКАЦИИ
+## v53 - 15/12/2026
 
 * OverlayFS: disable `metacopy` and `redirect_dir` (match ApexCore/stock behavior on this device)
 * One kernel packaged in four install modes for A17 testing (one variable isolated per test):
@@ -40,10 +31,10 @@
   - **fix08** — boot = ROM payload base (generic GKI hdr v4, gzip ramdisk); vendor_boot with our DTB; dtbo/vbmeta not touched
   - **fix09** — ApexCore-pure control: boot = active slot, kernel only; vendor_boot untouched (stock DTB, no ramoops); dtbo/vbmeta not touched
   - **fix10** — diagnostic twin of fix08: payload GKI base + our kernel but vendor_boot untouched (stock DTB) — separates "our DTB" from "kernel" as the boot failure cause
-* dtbo.img removed from all v53 ZIPs — impossible to flash accidentally (owner decision, 15.12)
+* dtbo.img removed from all v53 ZIPs — impossible to flash accidentally
 * Banner/log text unified to match the released v52 format (no fix-prefix in kernel.string, same recovery log layout)
 
-## v52-NSFK - 10/12/2026 — ЛОКАЛЬНЫЕ СБОРКИ, БЕЗ ПУБЛИКАЦИИ
+## v52-NSFK - 10/12/2026
 
 * All 35 external drivers (`techpack/audio`, camera, touch, sensors, rmnet, cnss2, wlan, etc.) compiled directly into the kernel — zero `.ko` files shipped; `modules/` in ZIP is empty
 * `anykernel.sh` reworked with explicit install modes for A17:
