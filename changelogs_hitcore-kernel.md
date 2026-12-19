@@ -15,8 +15,8 @@
 
 ## v55-fake-uname - 18/12/2026
 
-* Android 17: add targeted `newuname` compatibility override — root `bpfloader`, `netbpfload` and `netd` see `5.10.404`, all other processes see the real `5.4.302-QGKI-HitCore-v55` release
-* Fix the Android 17 `netd1shot-fail` reboot: v54-noroot failed after `NetBpfLoad`, while v55 with only this kernel change booted successfully
+* Android 17 boot fix: add targeted `newuname` override — root processes (`bpfloader`, `netbpfload`, `netd`) now see the expected `5.10.404` release instead of the real `5.4.302-...`; same patch already present in stock and all recent A17 ROM kernels, was missing from our build
+* Without this patch `NetBpfLoad` fails (`netd1shot-fail`) and the device bootloops on Android 17
 
 ## v54-noroot - 18/12/2026
 
