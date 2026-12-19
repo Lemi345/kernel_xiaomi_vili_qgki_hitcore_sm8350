@@ -19,7 +19,7 @@ Variants: `-ksu-susfs` (root on), `-noroot` (root off). See [BUILD.md](BUILD.md)
 - Android 15/16/17 support (Android 14 untested), AOSP-based ROMs only; splitboot install log in recovery
 - KernelSU-Next legacy (syscall-table hook), UAPI 5, SUSFS 2.3.0 (sus_path/sus_mount/sus_kstat/sus_map/open_redirect/spoof_uname...)
 - WLAN/camera/rmnet/etc built-in (vendor .ko compatible via MODVERSIONS suffix check)
-- Linux 5.4.302 CAF base; AOSP clang, LTO + CFI (Clang) enabled
+- Linux 5.4.302 CAF base; AOSP clang 23.0.1 (r614150), LTO + CFI (Clang) enabled
 - Upstream CAF/stable fixes are ported one by one, with the original upstream authorship preserved
 
 ## Compatibility
@@ -31,7 +31,7 @@ Variants: `-ksu-susfs` (root on), `-noroot` (root off). See [BUILD.md](BUILD.md)
   Download: [ksu_module_susfs_1.5.2+_R28.zip](https://github.com/sidex15/susfs4ksu-module/releases/download/v1.5.2%2B_R28/ksu_module_susfs_1.5.2%2B.zip)
 
 ## Build
-- Toolchain: AOSP clang-r522817; `bash build.sh` style scripts in repo notes; out/ via `make O=out ARCH=arm64 ...`
+- Toolchain: AOSP clang-r614150 (clang 23.0.1, [r614150](https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+/refs/heads/main/clang-r614150)); out/ via `make O=out ARCH=arm64 ...`
 - Package: AnyKernel3 template in `anykernel/`
 
 ## Flash (simple steps)

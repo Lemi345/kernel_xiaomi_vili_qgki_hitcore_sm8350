@@ -1,7 +1,7 @@
 # Build QGKI-HitCore
 
 ## Requirements
-- Ubuntu 22.04+, ~30 GB free, ccache; AOSP clang-r522817 at /opt/kernel-tools/clang-r522817 (or any clang 17+);
+- Ubuntu 22.04+, ~30 GB free, ccache; AOSP clang-r614150 (clang 23.0.1) at /opt/kernel-tools/clang-r614150 (or any clang 17+);
 - aarch64-linux-gnu- binutils.
 
 ## Steps
