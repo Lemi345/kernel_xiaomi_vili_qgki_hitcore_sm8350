@@ -1,8 +1,8 @@
 # Changelogs — QGKI-HitCore kernel (vili)
 
-Полный список изменений по всем версиям ядра. Формат: **одна строка — один фикс**.
+Full changelog for all kernel versions. Format: **one line per fix**.
 
-Версии идут **от новых к старым**. Опубликованные релизы: `v51` → `v50` → `v48-prep` → `v47` → `v45` → `v44` → `v43` → `v42` → `v41-ksu-susfs` / `v41-noroot`.
+Versions are listed **newest first**. Published releases: `v51` → `v50` → `v48-prep` → `v47` → `v45` → `v44` → `v43` → `v42` → `v41-ksu-susfs` / `v41-noroot`.
 
 ---
 
@@ -114,11 +114,11 @@
 * HID: `hid_report_enum` naming
 * HID: rate-limit `hid_warn()`
 
-## v49-ksu-susfs - 29/11/2026 — НЕ СОБИРАЛСЯ (черновик, вошёл в состав v50)
+## v49-ksu-susfs - 29/11/2026 — NOT BUILT (draft, folded into v50)
 
-* Версия была заведена сразу после v48, но **сборка была остановлена до первой полной сборки**: сразу же нашлись недочёты, потребовавшие большого числа правок.
-* Все правки, сделанные в рамках v49, вошли в состав **v50** — именно поэтому v50 и стал первой собранной и опубликованной версией из этой серии.
-* **Тега, релиза и ZIP у v49 нет.** Версия никогда не выходила на устройство, в списке релизов её нет. Её коммиты живут в истории `main` в составе v50; отдельной ветки в репозитории не осталось.
+* Started right after v48, but the build was stopped before the first complete compile: several issues were found that required extensive rework.
+* All fixes made under v49 were folded into **v50** — that is why v50 became the first built and published release of this series.
+* **No tag, release or ZIP for v49.** This version never reached a device and is not listed in the releases; its commits live in `main` history as part of v50, no separate branch remains.
 
 ## v48-prep-ksu-susfs - 26/11/2026
 
@@ -139,12 +139,12 @@
 * Device test passed: reboot from OFOX V6 works, the recovery frame is no longer stuck, and boot times are back to normal
 * KSU-Next UAPI 5 + SUSFS 2.3.0 + PRIORITY_UID_FILTER; pure DRM
 
-## v46 - 20/11/2026 — НЕ ПУБЛИКОВАЛОСЬ (тестовая сборка без релиза)
+## v46 - 20/11/2026 — NOT PUBLISHED (test build, no release)
 
-* Тестовая сборка, дошедшая до устройства, но без тега, без GitHub-релиза и без публичного ZIP. Дефекты, найденные на ней, исправлены непосредственно в v47 — отдельной опубликованной версии v46 не существует.
-* Найдена причина «застывшего кадра» в рекавери: дублирующий блок `CONFIG_KSU_SUSFS` в `kernel/reboot.c` (добавлен ещё в v41) делал `return ret;` при `ret == 0`, а `ksu_handle_sys_reboot()` возвращает 0 для ЛЮБОГО обычного ребута — syscall `reboot()` не делал ничего. Исправлено в v47.
-* Найдено, что `dsi_panel_unprepare()` в нашем дереве не снимает питание панели (только шлёт POST_OFF) — реальное обесточивание делает `dsi_panel_post_unprepare()` -> `dsi_panel_power_off()`. Исправлено в v47.
-* Найдено перекрытие буферов логов: наша нода `ramoops@0x80880000` перекрывала `res_xbl_uefi_log_region@0x80880000` (`0x14000`), из-за чего ramoops не probe'ился и pstore был пуст. Перенесено на `0xb0100000/8MB` (эталон CAF SM8350, выше WLAN CNSS IOVA `0xb0000000+0x10000`), no-map, record `0x20000`/console `0x40000`/ftrace `0x10000`/pmsg `0x10000`. Исправлено в v47.
+* Test build that reached a device, but had no tag, no GitHub release and no public ZIP. Issues found on it were fixed directly in v47 — no published v46 exists.
+* Root cause of the "frozen frame" in recovery: a duplicate `CONFIG_KSU_SUSFS` block in `kernel/reboot.c` (present since v41) returned `ret` when `ret == 0`, and `ksu_handle_sys_reboot()` returns 0 for ANY normal reboot — the `reboot()` syscall did nothing. Fixed in v47.
+* Found that `dsi_panel_unprepare()` in our tree did not actually power off the panel (only sent POST_OFF) — the real power-off is done by `dsi_panel_post_unprepare()` -> `dsi_panel_power_off()`. Fixed in v47.
+* Found a log buffer overlap: our `ramoops@0x80880000` node overlapped `res_xbl_uefi_log_region@0x80880000` (`0x14000`), so ramoops never probed and pstore was empty. Moved to `0xb0100000/8MB` (CAF SM8350 reference, above WLAN CNSS IOVA `0xb0000000+0x10000`), no-map, record `0x20000`/console `0x40000`/ftrace `0x10000`/pmsg `0x10000`. Fixed in v47.
 
 ## v45-ksu-susfs - 19/11/2026
 
@@ -163,7 +163,7 @@
 
 ## v42-ksu-susfs - 17/11/2026
 
-* UAPI 6 -> 5 (совместимость со стабильным менеджером v3.4.2 / 33355, без плашки)
+* UAPI 6 -> 5 (compatible with the stable manager v3.4.2 / 33355, no banner)
 * + KSU_SUSFS_PRIORITY_UID_FILTER=y
 
 ## v41-ksu-susfs / v41-noroot - 13/11/2026
