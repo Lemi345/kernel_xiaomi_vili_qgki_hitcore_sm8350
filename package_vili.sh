@@ -55,12 +55,10 @@ cp "$DTB_SRC" "${STAGING}/dtb"
 echo "  ✓ Image y dtb copiados"
 
 # ─── Generar dtbo.img (formato dt_table, 1 overlay) ─────────────
-# v53 (A17): раздел dtbo НЕ трогаем - сам образ dtbo.img в пакет НЕ кладём,
-# чтобы его физически нельзя было прошить (решение владельца, 15.12.2026).
+# dtbo.img всегда кладётся в ZIP. На A17 anykernel.sh его НЕ трогает
+# (ветка использует flash_boot, не write_boot). На A15/A16 write_boot
+# прошивает dtbo.img — старый рабочий способ, как в v50-ksu-susfs.
 echo ""
-if [[ "$VERSION" == *v53* || "$VERSION" == *v54* || "$VERSION" == *v55* || "$VERSION" == *v56* ]]; then
-  echo "=== dtbo.img NO se empaqueta (A17: dtbo no se toca) ==="
-else
 echo "=== Generar dtbo.img ==="
 python3 - "$DTBO_SRC" "${STAGING}/dtbo.img" <<'EOF'
 import struct, sys
@@ -78,7 +76,6 @@ with open(dst, "wb") as f:
     f.write(hdr + entry + data)
 print(f"  ✓ dtbo.img generado ({total} bytes, payload {size} bytes)")
 EOF
-fi
 
 # ─── Copiar módulos (todos los .ko del build) ───────────────────
 echo ""
@@ -653,7 +650,7 @@ ZIP_CONTENTS=$(unzip -l "$ZIP_OUTPUT" 2>/dev/null)
 # comprobamos además que NO está dentro del ZIP.
 REQUIRED_FILES=("Image" "anykernel.sh" "META-INF/com/google/android/update-binary")
 if [[ "$VERSION" != *v53*fix09* ]] && [[ "$VERSION" != *v53*fix10* ]]; then
-    REQUIRED_FILES=("Image" "dtb" "anykernel.sh" "META-INF/com/google/android/update-binary")
+    REQUIRED_FILES=("Image" "dtb" "dtbo.img" "anykernel.sh" "META-INF/com/google/android/update-binary")
 fi
 
 for required in "${REQUIRED_FILES[@]}"; do
@@ -667,10 +664,10 @@ done
 
 if [[ "$VERSION" == *v53* || "$VERSION" == *v54* || "$VERSION" == *v55* || "$VERSION" == *v56* ]]; then
     if echo "$ZIP_CONTENTS" | grep -q "dtbo.img"; then
-        echo "  ❌ dtbo.img está en el ZIP - no debe estarlo (A17: dtbo no se toca)"
-        exit 1
+        echo "  ✓ dtbo.img presente del ZIP (procesará A15/A16, ignorará A17)"
+    else
+        echo "  ⚠ dtbo.img no está en el ZIP - A15/A16 no recibirán dtbo"
     fi
-    echo "  ✓ dtbo.img ausente del ZIP (dtbo no se toca)"
 fi
 
 MODULE_COUNT=$(echo "$ZIP_CONTENTS" | grep -c '\.ko$' || true)
