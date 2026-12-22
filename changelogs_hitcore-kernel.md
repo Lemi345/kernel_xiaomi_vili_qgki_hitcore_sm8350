@@ -6,6 +6,13 @@ Versions are listed **newest first**. Published releases: `v51` → `v50` → `v
 
 ---
 
+## v57-ksu-susfs - 23/12/2026
+
+* KernelSU-Next: handle `EVENT_SERVICES` in `drivers/kernelsu/supercall/dispatch.c` (port of upstream commit `2d99a2da12`) — add `services_started` state, return `1` on the first service event, skip repeats, reset on `EVENT_POST_FS_DATA`; `ksud` now runs module `service.sh` instead of logging `services already started, skipping`
+* Fixes AlwaysStrong v1.0.6.1 startup: `supervisor`, `TEESimulator` and `aswatcher` start, `keystore2` is injected, and Play Integrity API Checker reports all checks green (STRONG)
+* Packaging: add the `v57-ksu-susfs` release label in `package_vili.sh` and keep the fix07 rules (device ramdisk, custom DTB/ramoops, A17 ignores dtbo, no `.ko` or `wifi-modules.*` in ZIP)
+* All v56 fixes preserved: targeted `newuname=5.10.404` for A17, WLAN config fallback (`qca6390` → `qca6490` → legacy), KSU/SUSFS with syscall-table hooks
+
 ## v56-ksu-susfs - 18/12/2026
 
 * Keep the v55 targeted `newuname=5.10.404` compatibility override unchanged — Android 17 `netd1shot-fail` boot fix is preserved
