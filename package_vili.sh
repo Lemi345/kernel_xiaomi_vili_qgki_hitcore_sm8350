@@ -455,8 +455,10 @@ fi
 # La mecánica de instalación ya está implementada y probada en los modos
 # fix05 (fix07), fix06 (fix08) y fix03 (fix09) del anykernel.sh: aquí sólo
 # se activan esos caminos con el kernel v53 y nombres propios.
-if [[ "$VERSION" == *v53*fix07* || "$VERSION" == *v54*fix07* || "$VERSION" == *v55*fix07* || "$VERSION" == *v56*fix07* ]]; then
-  if [[ "$VERSION" == *v56* ]]; then
+if [[ "$VERSION" == *v53*fix07* || "$VERSION" == *v54*fix07* || "$VERSION" == *v55*fix07* || "$VERSION" == *v56*fix07* || "$VERSION" == *v57*fix07* ]]; then
+  if [[ "$VERSION" == *v57* ]]; then
+    KERNEL_LABEL="QGKI-HitCore-v57-ksu-susfs Kernel"
+  elif [[ "$VERSION" == *v56* ]]; then
     KERNEL_LABEL="QGKI-HitCore-v56-ksu-susfs Kernel"
   elif [[ "$VERSION" == *v55* ]]; then
     KERNEL_LABEL="QGKI-HitCore-v55-fake-uname Kernel"
@@ -530,13 +532,13 @@ fi
 # ─── Copiar wifi-modules.sh + .rc ────────────────────────────────
 WIFI_SCRIPT="${KERNEL_DIR}/modules/vendor/etc/init/wifi-modules.sh"
 WIFI_RC="${KERNEL_DIR}/modules/vendor/etc/init/wifi-modules.rc"
-if [[ "$VERSION" != *v54* && "$VERSION" != *v55* && "$VERSION" != *v56* ]] && [ -f "$WIFI_SCRIPT" ]; then
+if [[ "$VERSION" != *v54* && "$VERSION" != *v55* && "$VERSION" != *v56* && "$VERSION" != *v57* ]] && [ -f "$WIFI_SCRIPT" ]; then
     mkdir -p "${STAGING}/modules/vendor/etc/init"
     cp "$WIFI_SCRIPT" "${STAGING}/modules/vendor/etc/init/wifi-modules.sh"
     chmod 755 "${STAGING}/modules/vendor/etc/init/wifi-modules.sh"
     echo "  ✓ wifi-modules.sh"
 fi
-if [[ "$VERSION" != *v54* && "$VERSION" != *v55* && "$VERSION" != *v56* ]] && [ -f "$WIFI_RC" ]; then
+if [[ "$VERSION" != *v54* && "$VERSION" != *v55* && "$VERSION" != *v56* && "$VERSION" != *v57* ]] && [ -f "$WIFI_RC" ]; then
     mkdir -p "${STAGING}/modules/vendor/etc/init"
     cp "$WIFI_RC" "${STAGING}/modules/vendor/etc/init/wifi-modules.rc"
     echo "  ✓ wifi-modules.rc"
@@ -662,7 +664,7 @@ for required in "${REQUIRED_FILES[@]}"; do
     fi
 done
 
-if [[ "$VERSION" == *v53* || "$VERSION" == *v54* || "$VERSION" == *v55* || "$VERSION" == *v56* ]]; then
+if [[ "$VERSION" == *v53* || "$VERSION" == *v54* || "$VERSION" == *v55* || "$VERSION" == *v56* || "$VERSION" == *v57* ]]; then
     if echo "$ZIP_CONTENTS" | grep -q "dtbo.img"; then
         echo "  ✓ dtbo.img presente del ZIP (procesará A15/A16, ignorará A17)"
     else
