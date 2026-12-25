@@ -268,6 +268,12 @@ QDF_STATUS hdd_update_mac_config(struct hdd_context *hdd_ctx)
 	status = hdd_firmware_request_nowarn(&fw, WLAN_MAC_FILE,
 					     hdd_ctx->parent_dev);
 	if (status) {
+		/* ApexCore: some ROMs ship wlan_mac.bin under wlan/qca_cld/wlan/. */
+		fw = NULL;
+		status = hdd_firmware_request_nowarn(&fw, WLAN_MAC_FILE_WLAN,
+						     hdd_ctx->parent_dev);
+	}
+	if (status) {
 		/*
 		 * request_firmware "fails" if the file is not found, which is a
 		 * valid setup for us, so log using debug instead of error

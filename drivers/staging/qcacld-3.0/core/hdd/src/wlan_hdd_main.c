@@ -12978,10 +12978,13 @@ struct hdd_context *hdd_context_create(struct device *dev)
 	}
 
 	/* Match stock and ApexCore: try the per-chip ROM paths first, then the
-	 * legacy path.  A missing file must not silently disable the driver. */
+	 * wlan/qca_cld/wlan/ fallback path, and finally the legacy path.  A
+	 * missing file must not silently disable the driver. */
 	status = cfg_parse(WLAN_INI_FILE_QCA6390);
 	if (QDF_IS_STATUS_ERROR(status))
 		status = cfg_parse(WLAN_INI_FILE_QCA6490);
+	if (QDF_IS_STATUS_ERROR(status))
+		status = cfg_parse(WLAN_INI_FILE_WLAN);
 	if (QDF_IS_STATUS_ERROR(status))
 		status = cfg_parse(WLAN_INI_FILE);
 	if (QDF_IS_STATUS_ERROR(status)) {
