@@ -6,6 +6,15 @@ Versions are listed **newest first**. Published releases: `v51` → `v50` → `v
 
 ---
 
+## v58-ksu-susfs - 26/12/2026
+
+* WLAN: add the ApexCore-style `wlan/qca_cld/wlan/` fallback path for `WCNSS_qcom_cfg.ini`; lookup order is now `qca6390` → `qca6490` → `wlan/qca_cld/wlan/` → legacy `wlan/qca_cld/`
+* WLAN: fixes Wi-Fi bring-up on ROMs like Infinity X where only `/vendor/etc/wifi/wlan/WCNSS_qcom_cfg.ini` is shipped and the legacy root path resolves to a missing file
+* WLAN: add `wlan/qca_cld/wlan/wlan_mac.bin` fallback for ROMs that keep `wlan_mac.bin` in the `wlan/` subdirectory; a missing optional file does not silently alter driver behaviour
+* Packaging: add the `v58-ksu-susfs` release label and keep the fix07 rules (device ramdisk, custom DTB/ramoops, A17 ignores dtbo, no `.ko` or `wifi-modules.*` in ZIP)
+* All v57 fixes preserved: KernelSU-Next `EVENT_SERVICES` handling (AlwaysStrong / Play Integrity STRONG), targeted `newuname=5.10.404` for A17, WLAN fallback and KSU/SUSFS with syscall-table hooks
+* Device test: Android 17 boots, Wi-Fi and hotspot work, no old or new bugs found
+
 ## v57-ksu-susfs - 23/12/2026
 
 * KernelSU-Next: handle `EVENT_SERVICES` in `drivers/kernelsu/supercall/dispatch.c` (port of upstream commit `2d99a2da12`) — add `services_started` state, return `1` on the first service event, skip repeats, reset on `EVENT_POST_FS_DATA`; `ksud` now runs module `service.sh` instead of logging `services already started, skipping`
